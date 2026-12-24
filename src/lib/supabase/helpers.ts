@@ -92,6 +92,16 @@ export function mapDbToForm(table: string, data: Record<string, any>): Record<st
   return result
 }
 
+/** True when the request carries an admin session. Never throws. */
+export async function isAdminRequest(req: NextRequest): Promise<boolean> {
+  try {
+    await requireAdmin(req)
+    return true
+  } catch {
+    return false
+  }
+}
+
 export async function requireAdmin(req: NextRequest) {
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,

@@ -19,7 +19,7 @@ export default function AdminStatsPage() {
   const [loading, setLoading] = useState(true)
 
   const fetchStats = () => {
-    fetch('/api/stats')
+    fetch('/api/stats?all=true')
       .then(r => r.json())
       .then(d => { if (d.success) setStats(d.data); setLoading(false) })
       .catch(() => setLoading(false))

@@ -31,9 +31,9 @@ export default function CVPage() {
               <Download className="h-4 w-4" /> Download Resume (PDF)
             </a>
           ) : (
-            <p className="text-sm text-text-muted mb-8 inline-flex items-center gap-2">
-              <Loader2 className="h-4 w-4 animate-spin" /> Resume will be uploaded soon.
-            </p>
+            <a href="/api/cv/pdf" className="inline-flex items-center gap-2 px-7 py-3.5 bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white rounded-xl font-medium mb-8 transition-transform hover:scale-[1.02]">
+              <Download className="h-4 w-4" /> Download Resume (PDF)
+            </a>
           )
         ) : (
           <p className="text-sm text-text-muted mb-8 inline-flex items-center gap-2">

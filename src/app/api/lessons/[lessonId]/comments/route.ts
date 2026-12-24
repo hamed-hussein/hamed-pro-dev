@@ -2,6 +2,9 @@ import { NextRequest } from 'next/server'
 import { getDocuments, createDocument, deleteDocument } from '@/lib/supabase/db'
 import { getCurrentUser, apiSuccess, apiError } from '@/lib/supabase/helpers'
 import { awardXp, XP } from '@/lib/gamification'
+import { parseJsonBody } from '@/lib/validate'
+import { commentSchema } from '@/lib/schemas'
+import { rateLimited } from '@/lib/rate-limit'
 
 export async function GET(req: NextRequest, { params }: { params: { lessonId: string } }) {
   try {
@@ -27,7 +30,8 @@ export async function GET(req: NextRequest, { params }: { params: { lessonId: st
 
     return apiSuccess(comments.map((c: any) => ({ ...c, author: authors[c.user_id] || { name: 'Student', avatar_url: null } })))
   } catch (error: any) {
-    return apiError(error.message, 500)
+    console.error('[route] request failed:', error)
+    return apiError('Internal server error', 500)
   }
 }
 
@@ -36,21 +40,37 @@ export async function POST(req: NextRequest, { params }: { params: { lessonId: s
     const user = await getCurrentUser(req)
     if (!user) return apiError('Unauthorized', 401)
 
-    const { content } = await req.json()
-    if (!content || !content.trim()) return apiError('Comment cannot be empty', 400)
+    const limit = rateLimited(req, `comments:${user.uid}`, { limit: 20, windowSeconds: 60 })
+    if (!limit.ok) return apiError('Too many comments. Please wait a moment.', 429)
+
+    const parsed = await parseJsonBody(req, commentSchema)
+    if (!parsed.ok) return parsed.response
+    const { content, parent_id } = parsed.data
+
+    // Replies (one level deep): parent must be a top-level comment on this lesson.
+    let parentId: string | null = null
+    if (typeof parent_id === 'string' && parent_id) {
+      const parents = await getDocuments('lesson_comments', { filters: [{ field: 'id', operator: 'eq', value: parent_id }] })
+      if (!parents[0] || parents[0].lesson_id !== params.lessonId || parents[0].parent_id) {
+        return apiError('Invalid parent comment', 400)
+      }
+      parentId = parent_id
+    }
 
     const comment = await createDocument('lesson_comments', {
       lesson_id: params.lessonId,
       user_id: user.uid,
       content: content.trim().slice(0, 1000),
       status: 'visible',
+      parent_id: parentId,
     })
 
     await awardXp(user.uid, XP.COMMENT_POSTED, 'comment_posted', { lesson_id: params.lessonId })
 
     return apiSuccess({ ...comment, author: { name: user.name, avatar_url: user.image || null } }, 'Comment posted')
   } catch (error: any) {
-    return apiError(error.message, 500)
+    console.error('[route] request failed:', error)
+    return apiError('Internal server error', 500)
   }
 }
 
@@ -72,6 +92,7 @@ export async function DELETE(req: NextRequest, { params }: { params: { lessonId:
     await deleteDocument('lesson_comments', commentId)
     return apiSuccess(null, 'Comment deleted')
   } catch (error: any) {
-    return apiError(error.message, 500)
+    console.error('[route] request failed:', error)
+    return apiError('Internal server error', 500)
   }
 }

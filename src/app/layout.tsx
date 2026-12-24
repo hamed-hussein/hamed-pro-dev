@@ -3,6 +3,7 @@ import localFont from 'next/font/local'
 import { Providers } from '@/components/providers'
 import { Toaster } from 'sonner'
 import { ScrollToTop } from '@/components/shared/ScrollToTop'
+import { ServiceWorkerRegister } from '@/components/shared/ServiceWorkerRegister'
 import { WebSiteJsonLd } from '@/components/shared/JsonLd'
 import { getDocuments } from '@/lib/supabase/db'
 import './globals.css'
@@ -99,6 +100,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           {children}
           <Toaster position="bottom-right" theme="dark" richColors />
           <ScrollToTop />
+          <ServiceWorkerRegister />
         </Providers>
       </body>
     </html>

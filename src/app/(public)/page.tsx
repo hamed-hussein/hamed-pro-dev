@@ -5,15 +5,32 @@ import { SkillsSection } from '@/components/home/SkillsSection'
 import { Testimonials } from '@/components/home/Testimonials'
 import { CTASection } from '@/components/home/CTASection'
 import { NewsletterSignup } from '@/components/home/NewsletterSignup'
+import {
+  getSettingsCached,
+  getPublishedSkills,
+  getPublishedStats,
+  getPublishedTestimonials,
+  getFeaturedProjects,
+} from '@/lib/data/public'
 
-export default function HomePage() {
+// Server-rendered: content is fetched once on the server (cached, tag-
+// revalidated by admin writes) instead of five client waterfalls.
+export default async function HomePage() {
+  const [settings, skills, stats, testimonials, projects] = await Promise.all([
+    getSettingsCached(),
+    getPublishedSkills(),
+    getPublishedStats(),
+    getPublishedTestimonials(),
+    getFeaturedProjects(),
+  ])
+
   return (
     <>
-      <HeroSection />
-      <StatsBar />
-      <FeaturedProjects />
-      <SkillsSection />
-      <Testimonials />
+      <HeroSection settings={settings} />
+      <StatsBar stats={stats} />
+      <FeaturedProjects projects={projects} />
+      <SkillsSection skills={skills} />
+      <Testimonials testimonials={testimonials} />
       <CTASection />
       <NewsletterSignup />
     </>

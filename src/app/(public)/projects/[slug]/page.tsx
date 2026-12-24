@@ -1,42 +1,25 @@
-'use client'
-import { useState, useEffect } from 'react'
-import { useParams } from 'next/navigation'
+import { notFound } from 'next/navigation'
 import Link from 'next/link'
 import Image from 'next/image'
 import ReactMarkdown from 'react-markdown'
-import { ExternalLink, Github, Loader2, Tag, Building2, Calendar, User, Layers, ArrowLeft } from 'lucide-react'
+import { ExternalLink, Github, Tag, Building2, Calendar, User, Layers, ArrowLeft } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { MetadataInjector } from '@/components/shared/MetadataInjector'
 import { Breadcrumbs } from '@/components/shared/Breadcrumbs'
+import { getDocuments } from '@/lib/supabase/db'
 
-export default function ProjectDetailPage() {
-  const params = useParams()
-  const slug = params?.slug as string
-  const [project, setProject] = useState<any>(null)
-  const [loading, setLoading] = useState(true)
-
-  useEffect(() => {
-    fetch(`/api/projects?limit=100`)
-      .then(r => r.json())
-      .then(d => {
-        if (d.success && Array.isArray(d.data)) {
-          const found = d.data.find((p: any) => p.slug === slug)
-          if (found) setProject(found)
-        }
-        setLoading(false)
-      })
-      .catch(() => setLoading(false))
-  }, [slug])
-
-  if (loading) return <div className="flex items-center justify-center py-20"><Loader2 className="h-8 w-8 animate-spin text-violet-500" /></div>
-
-  if (!project) return (
-    <div className="section-padding text-center">
-      <h1 className="text-4xl font-bold mb-4">Project Not Found</h1>
-      <Button asChild><Link href="/projects">Back to Projects</Link></Button>
-    </div>
-  )
+// Server-rendered: one published row by slug (drafts 404), no client fetch.
+export default async function ProjectDetailPage({ params }: { params: { slug: string } }) {
+  const rows = await getDocuments('projects', {
+    filters: [
+      { field: 'slug', operator: 'eq', value: params.slug },
+      { field: 'is_published', operator: 'eq', value: true },
+    ],
+    limit: 1,
+  }).catch(() => [])
+  const project = rows[0]
+  if (!project) notFound()
 
   const techStack = project.tech_stack || project.tags || []
   const screenshots: string[] = Array.isArray(project.screenshots) ? project.screenshots.filter(Boolean) : []
@@ -53,7 +36,7 @@ export default function ProjectDetailPage() {
   return (
     <main id="main-content" className="section-padding pt-24">
       <div className="container-wide max-w-4xl">
-        <MetadataInjector title={project.title} description={project.description} image={project.image_url} url={`/projects/${slug}`} />
+        <MetadataInjector title={project.title} description={project.description} image={project.image_url} url={`/projects/${params.slug}`} />
         <Breadcrumbs items={[{ label: 'Projects', href: '/projects' }, { label: project.title }]} />
 
         {project.image_url && (
@@ -69,7 +52,6 @@ export default function ProjectDetailPage() {
         <h1 className="display text-4xl md:text-5xl mb-4">{project.title}</h1>
         <p className="text-lg text-text-secondary mb-8">{project.description}</p>
 
-        {/* Meta grid */}
         {meta.length > 0 && (
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-8">
             {meta.map(m => (
@@ -99,7 +81,6 @@ export default function ProjectDetailPage() {
           </div>
         )}
 
-        {/* Screenshot gallery */}
         {screenshots.length > 0 && (
           <div className="mb-8">
             <h2 className="text-lg font-semibold mb-3">Screenshots</h2>
@@ -112,7 +93,7 @@ export default function ProjectDetailPage() {
         )}
 
         <div className="flex flex-wrap gap-3 pt-2">
-          <Button asChild className="gradient-bg text-white"><a href="/projects"><ArrowLeft className="h-4 w-4 mr-2" /> All Projects</a></Button>
+          <Button asChild className="gradient-bg text-white"><Link href="/projects"><ArrowLeft className="h-4 w-4 mr-2" /> All Projects</Link></Button>
           {demoUrl && <Button asChild><a href={demoUrl} target="_blank" rel="noopener noreferrer"><ExternalLink className="h-4 w-4 mr-2" /> Live Demo</a></Button>}
           {sourceUrl && <Button asChild variant="outline"><a href={sourceUrl} target="_blank" rel="noopener noreferrer"><Github className="h-4 w-4 mr-2" /> Source Code</a></Button>}
         </div>

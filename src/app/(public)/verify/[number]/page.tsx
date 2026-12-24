@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react'
 import { useParams } from 'next/navigation'
 import Link from 'next/link'
-import { Loader2, XCircle } from 'lucide-react'
+import { Loader2, XCircle, BadgeCheck, Download, Linkedin, Share2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { MetadataInjector } from '@/components/shared/MetadataInjector'
@@ -36,6 +36,8 @@ export default function VerifyCertificatePage() {
       .finally(() => setLoading(false))
   }, [number])
 
+  const shareUrl = typeof window !== 'undefined' ? window.location.href : `/verify/${number}`
+
   return (
     <main id="main-content" className="section-padding pt-24">
       <div className="container-wide max-w-3xl">
@@ -58,14 +60,41 @@ export default function VerifyCertificatePage() {
             </CardContent>
           </Card>
         ) : (
-          <CertificateDocument
+          <>
+            <div className="flex items-center justify-center gap-2 mb-6 rounded-xl border border-green-500/30 bg-green-500/10 px-4 py-3 text-sm font-medium text-green-500">
+              <BadgeCheck className="h-5 w-5 shrink-0" />
+              Verified — this certificate is genuine and was issued by Hamed Hussein.
+            </div>
+            <CertificateDocument
             certificateNumber={cert.certificate_number}
             courseTitle={cert.course_title}
             recipientName={cert.recipient_name}
             issueDate={cert.issue_date}
             score={cert.score}
             verified={cert.verified}
-          />
+            />
+            <div className="flex flex-wrap items-center justify-center gap-3 mt-8">
+              <Button asChild variant="outline">
+                <a href={`/api/certificates/${encodeURIComponent(cert.certificate_number)}/pdf`} target="_blank" rel="noopener noreferrer">
+                  <Download className="h-4 w-4 mr-2" /> Download PDF
+                </a>
+              </Button>
+              <Button asChild className="gradient-bg text-white">
+                <a
+                  href={`https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(shareUrl)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <Linkedin className="h-4 w-4 mr-2" /> Share on LinkedIn
+                </a>
+              </Button>
+              <Button asChild variant="ghost">
+                <a href={`https://twitter.com/intent/tweet?text=${encodeURIComponent(`I earned a certificate for ${cert.course_title} from Hamed Hussein! Verify it here:`)}&url=${encodeURIComponent(shareUrl)}`} target="_blank" rel="noopener noreferrer">
+                  <Share2 className="h-4 w-4 mr-2" /> Share on X
+                </a>
+              </Button>
+            </div>
+          </>
         )}
       </div>
     </main>

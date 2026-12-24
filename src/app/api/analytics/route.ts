@@ -1,6 +1,9 @@
 import { NextRequest } from 'next/server'
 import { getDocuments, createDocument } from '@/lib/supabase/db'
 import { requireAdmin, apiSuccess, apiError } from '@/lib/supabase/helpers'
+import { rateLimited } from '@/lib/rate-limit'
+import { parseJsonBody } from '@/lib/validate'
+import { analyticsEventSchema } from '@/lib/schemas'
 
 export async function GET(req: NextRequest) {
   try {
@@ -16,7 +19,12 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   try {
-    const body = await req.json()
+    const limit = rateLimited(req, 'analytics', { limit: 120, windowSeconds: 60 })
+    if (!limit.ok) return apiError('Too many requests', 429)
+
+    const parsed = await parseJsonBody(req, analyticsEventSchema)
+    if (!parsed.ok) return parsed.response
+    const body = parsed.data
     await createDocument('analytics', {
       page: body.page,
       event: body.event || 'pageview',
@@ -26,6 +34,7 @@ export async function POST(req: NextRequest) {
     })
     return apiSuccess(null, 'Tracked')
   } catch (error: any) {
-    return apiError(error.message, 500)
+    console.error('[analytics] POST failed:', error)
+    return apiError('Internal server error', 500)
   }
 }

@@ -1,6 +1,8 @@
 import { NextRequest } from 'next/server'
 import { getDocuments, createDocument } from '@/lib/supabase/db'
 import { getCurrentUser, apiSuccess, apiError, resolveCourseId } from '@/lib/supabase/helpers'
+import { parseJsonBody } from '@/lib/validate'
+import { enrollSchema } from '@/lib/schemas'
 import { awardXp, XP } from '@/lib/gamification'
 import { createServiceClient } from '@/lib/supabase/server'
 
@@ -30,8 +32,9 @@ export async function POST(req: NextRequest) {
     const user = await getCurrentUser(req)
     if (!user) return apiError('Unauthorized', 401)
 
-    const { courseId: rawCourseId } = await req.json()
-    if (!rawCourseId) return apiError('courseId is required', 400)
+    const parsed = await parseJsonBody(req, enrollSchema)
+    if (!parsed.ok) return parsed.response
+    const rawCourseId = parsed.data.courseId
     // The course page sends a slug — resolve it to the real course UUID.
     const courseId = await resolveCourseId(rawCourseId)
     if (!courseId) return apiError('Course not found', 404)
@@ -54,7 +57,8 @@ export async function POST(req: NextRequest) {
     await awardXp(user.uid, XP.COURSE_ENROLLED, 'course_enrolled', { course_id: courseId })
     return apiSuccess(enrollment, 'Enrolled successfully')
   } catch (error: any) {
-    return apiError(error.message, 500)
+    console.error('[route] request failed:', error)
+    return apiError('Internal server error', 500)
   }
 }
 
@@ -69,6 +73,7 @@ export async function GET(req: NextRequest) {
     })
     return apiSuccess(enrollments)
   } catch (error: any) {
-    return apiError(error.message, 500)
+    console.error('[route] request failed:', error)
+    return apiError('Internal server error', 500)
   }
 }

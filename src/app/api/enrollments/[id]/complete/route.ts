@@ -1,8 +1,11 @@
 import { NextRequest } from 'next/server'
-import { getDocuments, updateDocument, createDocument, getDocument } from '@/lib/supabase/db'
+import { getDocuments, updateDocument, getDocument } from '@/lib/supabase/db'
 import { getCurrentUser, apiSuccess, apiError } from '@/lib/supabase/helpers'
-import { sendEmail, certificateEmailHtml, quizResultEmailHtml } from '@/lib/email'
+import { parseJsonBody } from '@/lib/validate'
+import { completeSchema } from '@/lib/schemas'
+import { sendEmail, quizResultEmailHtml } from '@/lib/email'
 import { awardXp, XP } from '@/lib/gamification'
+import { issueCertificate } from '@/lib/certificates'
 
 // Final assessment: grade the course final quiz and issue the certificate on pass.
 export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
@@ -20,7 +23,10 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
 
     // Verify all lessons are complete before the final assessment.
     const lessons = await getDocuments('lessons', {
-      filters: [{ field: 'course_id', operator: 'eq', value: enrollment.course_id }],
+      filters: [
+        { field: 'course_id', operator: 'eq', value: enrollment.course_id },
+        { field: 'is_published', operator: 'eq', value: true },
+      ],
     })
     const progress = await getDocuments('lesson_progress', {
       filters: [
@@ -31,7 +37,9 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
     })
     if (progress.length < lessons.length) return apiError('Complete all lessons first', 403)
 
-    const { answers } = await req.json()
+    const parsed = await parseJsonBody(req, completeSchema)
+    if (!parsed.ok) return parsed.response
+    const { answers } = parsed.data
     if (!Array.isArray(answers) || answers.length < finalQuiz.length) {
       return apiError('Please answer all final quiz questions', 400)
     }
@@ -61,39 +69,20 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
       completed_at: new Date().toISOString(),
     })
 
-    const certs = await getDocuments('certificates', {
-      filters: [
-        { field: 'user_id', operator: 'eq', value: user.uid },
-        { field: 'course_id', operator: 'eq', value: enrollment.course_id },
-      ],
+    const issued = await issueCertificate({
+      userId: user.uid,
+      email: user.email,
+      name: user.name,
+      courseId: enrollment.course_id,
+      courseTitle: course?.title || 'Course',
+      enrollmentId,
+      score,
     })
-    let certificateNumber = certs[0]?.certificate_number
-    if (!certificateNumber) {
-      certificateNumber = `HH-${new Date().getFullYear()}-${crypto.randomUUID().slice(0, 8).toUpperCase()}`
-      await createDocument('certificates', {
-        certificate_number: certificateNumber,
-        user_id: user.uid,
-        course_id: enrollment.course_id,
-        enrollment_id: enrollmentId,
-        recipient_name: user.name || user.email || 'Student',
-        course_title: course?.title || 'Course',
-        score,
-        issue_date: new Date().toISOString().slice(0, 10),
-        is_verified: true,
-      })
-      await awardXp(user.uid, XP.COURSE_COMPLETE + XP.CERTIFICATE_EARNED, 'course_complete', { course_id: enrollment.course_id })
-    }
-
-    // Notify the student (no-op when Resend isn't configured).
-    const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'
-    sendEmail({
-      to: user.email || '',
-      subject: `Your certificate for ${course?.title || 'the course'} is ready 🎉`,
-      html: certificateEmailHtml(user.name || 'Student', course?.title || 'Course', `${baseUrl}/verify/${certificateNumber}`),
-    }).catch(() => {})
+    const certificateNumber = issued.certificateNumber
 
     return apiSuccess({ passed: true, score, certificateNumber, enrollment: updatedEnrollment }, 'Certificate issued')
   } catch (error: any) {
-    return apiError(error.message, 500)
+    console.error('[route] request failed:', error)
+    return apiError('Internal server error', 500)
   }
 }

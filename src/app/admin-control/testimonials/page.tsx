@@ -21,7 +21,7 @@ export default function AdminTestimonialsPage() {
   const [loading, setLoading] = useState(true)
 
   const fetchData = () => {
-    fetch('/api/testimonials')
+    fetch('/api/testimonials?all=true')
       .then(r => r.json())
       .then(d => { if (d.success) setTestimonials(d.data); setLoading(false) })
       .catch(() => setLoading(false))

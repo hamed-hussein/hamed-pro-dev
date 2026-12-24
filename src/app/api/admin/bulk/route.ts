@@ -1,6 +1,7 @@
 import { NextRequest } from 'next/server'
 import { createServiceClient } from '@/lib/supabase/server'
 import { requireAdmin, apiSuccess, apiError } from '@/lib/supabase/helpers'
+import { revalidatePublic } from '@/lib/revalidate'
 
 const ALLOWED_TABLES = ['courses', 'lessons', 'projects', 'skills', 'achievements', 'testimonials']
 
@@ -27,7 +28,8 @@ export async function POST(req: NextRequest) {
       error = res.error
     }
 
-    if (error) return apiError(error.message, 500)
+    if (error) { console.error('[admin] service call failed:', error); return apiError('Internal server error', 500) }
+    revalidatePublic(table)
     return apiSuccess({ affected: ids.length }, `Bulk ${action} completed`)
   } catch (error: any) {
     return apiError(error.message, error.message === 'Unauthorized' ? 401 : 500)

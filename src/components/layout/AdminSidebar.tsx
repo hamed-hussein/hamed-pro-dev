@@ -6,15 +6,16 @@ import { cn } from '@/lib/utils/cn'
 import {
   LayoutDashboard, GraduationCap,
   Users, Search, UserCircle, Settings, ChevronLeft, ChevronRight,
-  Zap, Trophy, Building2, LogOut, BarChart3, MessageSquare, Image, Mail
+  Zap, Trophy, Building2, LogOut, BarChart3, MessageSquare, Image, Mail, Award
 } from 'lucide-react'
 import { useState } from 'react'
-import { useAdminAuth } from '@/components/admin/AdminGate'
+import { useAuth } from '@/lib/hooks/useAuth'
 
 const links = [
   { href: '/admin-control', label: 'Dashboard', icon: LayoutDashboard },
   { href: '/admin-control/projects', label: 'Projects', icon: Building2 },
   { href: '/admin-control/courses', label: 'Courses', icon: GraduationCap },
+  { href: '/admin-control/certificates', label: 'Certificates', icon: Award },
   { href: '/admin-control/skills', label: 'Skills', icon: Zap },
   { href: '/admin-control/achievements', label: 'Achievements', icon: Trophy },
   { href: '/admin-control/stats', label: 'Stats', icon: BarChart3 },
@@ -31,7 +32,7 @@ const links = [
 export function AdminSidebar() {
   const pathname = usePathname()
   const [collapsed, setCollapsed] = useState(false)
-  const { lock } = useAdminAuth()
+  const { signOut } = useAuth()
 
   return (
     <aside className={cn('shrink-0 border-r border-border-primary bg-surface-secondary transition-all flex flex-col', collapsed ? 'w-16' : 'w-60')}>
@@ -57,15 +58,15 @@ export function AdminSidebar() {
       </nav>
       <div className="border-t border-border-primary p-2 flex flex-col gap-1">
         <button
-          onClick={lock}
+          onClick={() => signOut()}
           className={cn(
             'flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium w-full text-text-secondary hover:bg-red-500/10 hover:text-red-400 transition-colors',
             collapsed && 'justify-center px-2'
           )}
-          title={collapsed ? 'Lock Admin' : undefined}
+          title={collapsed ? 'Sign out' : undefined}
         >
           <LogOut className="h-5 w-5 shrink-0" />
-          {!collapsed && <span>Lock Admin</span>}
+          {!collapsed && <span>Sign out</span>}
         </button>
         <button
           onClick={() => setCollapsed(!collapsed)}

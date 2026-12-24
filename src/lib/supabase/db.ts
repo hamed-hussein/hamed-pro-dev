@@ -1,6 +1,6 @@
 import { createServiceClient } from './server'
 
-type Filter = { field: string; operator: 'eq' | 'neq' | 'gt' | 'gte' | 'lt' | 'lte' | 'like' | 'ilike' | 'in'; value: any }
+type Filter = { field: string; operator: 'eq' | 'neq' | 'gt' | 'gte' | 'lt' | 'lte' | 'like' | 'ilike' | 'in' | 'fts'; value: any }
 type OrderBy = { field: string; direction: 'asc' | 'desc' }
 type QueryOptions = {
   filters?: Filter[]
@@ -13,7 +13,13 @@ type QueryOptions = {
 function applyFilters(query: any, filters?: Filter[]) {
   if (!filters) return query
   for (const f of filters) {
-    query = query[f.operator](f.field, f.value)
+    // Full-text search against a generated tsvector column (migration 0003):
+    // plainto_tsquery so user input is treated as literal words, not syntax.
+    if (f.operator === 'fts') {
+      query = query.textSearch(f.field, f.value, { type: 'plain', config: 'english' })
+    } else {
+      query = query[f.operator](f.field, f.value)
+    }
   }
   return query
 }

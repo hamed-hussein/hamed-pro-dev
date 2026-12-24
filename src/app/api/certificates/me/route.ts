@@ -13,6 +13,7 @@ export async function GET(req: NextRequest) {
     })
     return apiSuccess(certificates)
   } catch (error: any) {
-    return apiError(error.message, 500)
+    console.error('[route] request failed:', error)
+    return apiError('Internal server error', 500)
   }
 }

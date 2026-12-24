@@ -20,7 +20,7 @@ export default function AdminSkillsPage() {
   const [loading, setLoading] = useState(true)
 
   const fetchSkills = () => {
-    fetch('/api/skills')
+    fetch('/api/skills?all=true')
       .then(r => r.json())
       .then(d => {
         if (d.success) setSkills(d.data)

@@ -1,16 +1,34 @@
 // Minimal email sender via Resend REST API.
 // No-op (silently) when RESEND_API_KEY is not configured, so the app works without it.
 
+/** Escape user-controlled text before interpolating it into email HTML. */
+export function escapeHtml(value: unknown): string {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;')
+}
+
+export interface EmailAttachment {
+  filename: string
+  /** Base64-encoded file content (Resend API format). */
+  content: string
+  type?: string
+}
+
 interface SendEmailParams {
   to: string
   subject: string
   html: string
+  attachments?: EmailAttachment[]
 }
 
-export async function sendEmail({ to, subject, html }: SendEmailParams): Promise<boolean> {
+export async function sendEmail({ to, subject, html, attachments }: SendEmailParams): Promise<boolean> {
   const apiKey = process.env.RESEND_API_KEY
   const from = process.env.RESEND_FROM_EMAIL || 'no-reply@hamedprodev.rw'
-  if (!apiKey) return false // email not configured — skip silently
+  if (!apiKey || !to) return false // email not configured / no recipient — skip silently
 
   try {
     const res = await fetch('https://api.resend.com/emails', {
@@ -19,7 +37,13 @@ export async function sendEmail({ to, subject, html }: SendEmailParams): Promise
         Authorization: `Bearer ${apiKey}`,
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify({ from, to, subject, html }),
+      body: JSON.stringify({
+        from,
+        to,
+        subject,
+        html,
+        ...(attachments && attachments.length > 0 ? { attachments } : {}),
+      }),
     })
     return res.ok
   } catch {
@@ -27,15 +51,17 @@ export async function sendEmail({ to, subject, html }: SendEmailParams): Promise
   }
 }
 
+const baseUrl = () => process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'
+
 export function welcomeEmailHtml(name: string) {
   return `
     <div style="font-family:Inter,system-ui,sans-serif;max-width:520px;margin:auto;padding:24px;color:#0f172a">
-      <h2 style="margin:0 0 8px">Welcome to the community, ${name || 'friend'} 👋</h2>
+      <h2 style="margin:0 0 8px">Welcome to the community, ${escapeHtml(name || 'friend')} 👋</h2>
       <p style="color:#475569;line-height:1.6">
         Thanks for joining Hamed Hussein's learning platform. Enroll in free courses,
         track your progress, and earn verifiable certificates.
       </p>
-      <a href="${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/courses"
+      <a href="${baseUrl()}/courses"
          style="display:inline-block;margin-top:12px;padding:12px 20px;background:#7c3aed;color:#fff;text-decoration:none;border-radius:9999px">
         Start learning
       </a>
@@ -45,12 +71,12 @@ export function welcomeEmailHtml(name: string) {
 export function certificateEmailHtml(name: string, courseTitle: string, verifyUrl: string) {
   return `
     <div style="font-family:Inter,system-ui,sans-serif;max-width:520px;margin:auto;padding:24px;color:#0f172a">
-      <h2 style="margin:0 0 8px">🎉 Congratulations, ${name || 'student'}!</h2>
+      <h2 style="margin:0 0 8px">🎉 Congratulations, ${escapeHtml(name || 'student')}!</h2>
       <p style="color:#475569;line-height:1.6">
-        You've completed <strong>${courseTitle}</strong> and earned your certificate.
-        You can view, download, and share it below.
+        You've completed <strong>${escapeHtml(courseTitle)}</strong> and earned your certificate.
+        Your certificate PDF is attached — you can also view, download, and share it below.
       </p>
-      <a href="${verifyUrl}"
+      <a href="${escapeHtml(verifyUrl)}"
          style="display:inline-block;margin-top:12px;padding:12px 20px;background:#7c3aed;color:#fff;text-decoration:none;border-radius:9999px">
         View certificate
       </a>
@@ -60,12 +86,12 @@ export function certificateEmailHtml(name: string, courseTitle: string, verifyUr
 export function lessonCompletionEmailHtml(name: string, lessonTitle: string, courseTitle: string, nextUrl: string) {
   return `
     <div style="font-family:Inter,system-ui,sans-serif;max-width:520px;margin:auto;padding:24px;color:#0f172a">
-      <h2 style="margin:0 0 8px">Nice work, ${name || 'student'}! 👏</h2>
+      <h2 style="margin:0 0 8px">Nice work, ${escapeHtml(name || 'student')}! 👏</h2>
       <p style="color:#475569;line-height:1.6">
-        You just completed <strong>${lessonTitle}</strong> in <strong>${courseTitle}</strong>.
+        You just completed <strong>${escapeHtml(lessonTitle)}</strong> in <strong>${escapeHtml(courseTitle)}</strong>.
         Keep the momentum going — your next lesson is waiting.
       </p>
-      <a href="${nextUrl}"
+      <a href="${escapeHtml(nextUrl)}"
          style="display:inline-block;margin-top:12px;padding:12px 20px;background:#7c3aed;color:#fff;text-decoration:none;border-radius:9999px">
         Continue learning
       </a>
@@ -79,10 +105,10 @@ export function quizResultEmailHtml(name: string, score: number, passed: boolean
     <div style="font-family:Inter,system-ui,sans-serif;max-width:520px;margin:auto;padding:24px;color:#0f172a">
       <h2 style="margin:0 0 8px">${emoji} ${headline}</h2>
       <p style="color:#475569;line-height:1.6">
-        ${name || 'Student'}, you scored <strong>${score}%</strong> on the assessment for
-        <strong>${courseTitle}</strong>. ${passed ? 'Great job — keep it up!' : 'Review the material and try again — you have got this.'}
+        ${escapeHtml(name || 'Student')}, you scored <strong>${score}%</strong> on the assessment for
+        <strong>${escapeHtml(courseTitle)}</strong>. ${passed ? 'Great job — keep it up!' : 'Review the material and try again — you have got this.'}
       </p>
-      <a href="${dashboardUrl}"
+      <a href="${escapeHtml(dashboardUrl)}"
          style="display:inline-block;margin-top:12px;padding:12px 20px;background:#7c3aed;color:#fff;text-decoration:none;border-radius:9999px">
         Go to dashboard
       </a>
@@ -93,9 +119,9 @@ export function weeklyDigestEmailHtml(name: string, courses: { title: string; pr
   const items = courses.map(c => `
     <tr>
       <td style="padding:8px 0;border-bottom:1px solid #e2e8f0">
-        <div style="font-weight:600">${c.title}</div>
+        <div style="font-weight:600">${escapeHtml(c.title)}</div>
         <div style="height:6px;background:#e2e8f0;border-radius:3px;margin-top:6px">
-          <div style="height:6px;width:${c.progress}%;background:#7c3aed;border-radius:3px"></div>
+          <div style="height:6px;width:${Math.min(100, Math.max(0, c.progress))}%;background:#7c3aed;border-radius:3px"></div>
         </div>
         <div style="font-size:12px;color:#64748b;margin-top:4px">${c.progress}% complete</div>
       </td>
@@ -105,10 +131,10 @@ export function weeklyDigestEmailHtml(name: string, courses: { title: string; pr
     <div style="font-family:Inter,system-ui,sans-serif;max-width:520px;margin:auto;padding:24px;color:#0f172a">
       <h2 style="margin:0 0 8px">Your weekly learning update 📚</h2>
       <p style="color:#475569;line-height:1.6">
-        Hi ${name || 'student'}, here's where you left off. A few minutes a day adds up fast!
+        Hi ${escapeHtml(name || 'student')}, here's where you left off. A few minutes a day adds up fast!
       </p>
       ${courses.length > 0 ? `<table style="width:100%;border-collapse:collapse;margin:12px 0">${items}</table>` : `<p style="color:#64748b">You have no active courses yet — pick one below to start.</p>`}
-      <a href="${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/courses"
+      <a href="${baseUrl()}/courses"
          style="display:inline-block;margin-top:12px;padding:12px 20px;background:#7c3aed;color:#fff;text-decoration:none;border-radius:9999px">
         Browse courses
       </a>

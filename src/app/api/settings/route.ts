@@ -1,6 +1,7 @@
 import { NextRequest } from 'next/server'
 import { getDocuments, createDocument, updateDocument } from '@/lib/supabase/db'
 import { requireAdmin, apiSuccess, apiError } from '@/lib/supabase/helpers'
+import { revalidatePublic } from '@/lib/revalidate'
 
 async function getSettings() {
   const docs = await getDocuments('settings')
@@ -130,8 +131,9 @@ async function handleSave(req: NextRequest) {
     }
 
     const message = dropped.length > 0
-      ? `Settings saved, but these fields were skipped because the database is missing their columns: ${dropped.join(', ')}. Run supabase/fix-settings-columns.sql to add them.`
+      ? `Settings saved, but these fields were skipped because the database is missing their columns: ${dropped.join(', ')}. Run the migrations in supabase/migrations/ to add them.`
       : 'Settings updated'
+    revalidatePublic('settings')
     return apiSuccess(settings, message)
   } catch (error: any) {
     if (error?.message !== 'Unauthorized') {

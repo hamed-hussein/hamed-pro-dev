@@ -8,11 +8,12 @@ import { sendEmail, weeklyDigestEmailHtml } from '@/lib/email'
 // Trigger via Vercel Cron (POST) with the CRON_SECRET bearer token, or by an admin.
 export async function POST(req: NextRequest) {
   try {
+    // Fail closed: without CRON_SECRET configured, nobody may trigger a
+    // mass-mail run (the previous check silently allowed anyone in).
     const secret = process.env.CRON_SECRET
+    if (!secret) return apiError('Digest is not configured', 503)
     const auth = req.headers.get('authorization') || ''
-    if (secret && auth !== `Bearer ${secret}`) {
-      return apiError('Unauthorized', 401)
-    }
+    if (auth !== `Bearer ${secret}`) return apiError('Unauthorized', 401)
 
     const supabase = createServiceClient()
     const { data: users } = await supabase.auth.admin.listUsers({ perPage: 1000 })
@@ -22,6 +23,9 @@ export async function POST(req: NextRequest) {
     let sent = 0
     for (const u of recipients) {
       if (!u.email) continue
+      // Respect the per-user email opt-out (profiles.email_notifications).
+      const { data: profile } = await supabase.from('profiles').select('email_notifications').eq('id', u.id).maybeSingle()
+      if (profile && profile.email_notifications === false) continue
       const enrollments = await getDocuments('enrollments', {
         filters: [
           { field: 'user_id', operator: 'eq', value: u.id },
@@ -54,6 +58,7 @@ export async function POST(req: NextRequest) {
 
     return apiSuccess({ sent, recipients: recipients.length }, `Digest sent to ${sent} students`)
   } catch (error: any) {
-    return apiError(error.message, 500)
+    console.error('[route] request failed:', error)
+    return apiError('Internal server error', 500)
   }
 }

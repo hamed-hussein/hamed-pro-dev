@@ -1,9 +1,8 @@
 'use client'
-import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
 import { motion } from 'framer-motion'
-import { ArrowRight, ExternalLink, Github, Loader2 } from 'lucide-react'
+import { ArrowRight, ExternalLink, Github } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent } from '@/components/ui/card'
@@ -15,31 +14,7 @@ const gradients = [
   'from-teal-600/30 via-violet-600/20 to-surface-secondary',
 ]
 
-export function FeaturedProjects() {
-  const [projects, setProjects] = useState<any[]>([])
-  const [loading, setLoading] = useState(true)
-
-  useEffect(() => {
-    fetch('/api/projects?featured=true&limit=3')
-      .then(r => r.json())
-      .then(d => { setProjects(d.data || []); setLoading(false) })
-      .catch(() => setLoading(false))
-  }, [])
-
-  if (loading) {
-    return (
-      <section className="section-padding">
-        <div className="container-wide">
-          <div className="flex items-center justify-between mb-10">
-            <div><h2 className="text-3xl font-bold">Featured Projects</h2><p className="text-text-secondary mt-2">Some of my best work</p></div>
-            <Button variant="ghost" asChild><Link href="/projects">View all <ArrowRight className="ml-2 h-4 w-4" /></Link></Button>
-          </div>
-          <div className="flex items-center justify-center py-12"><Loader2 className="h-8 w-8 animate-spin text-violet-500" /></div>
-        </div>
-      </section>
-    )
-  }
-
+export function FeaturedProjects({ projects = [] }: { projects?: any[] }) {
   if (projects.length === 0) return null
 
   return (

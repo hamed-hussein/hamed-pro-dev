@@ -1,6 +1,8 @@
 import { NextRequest } from 'next/server'
 import { createServiceClient } from '@/lib/supabase/server'
 import { requireAdmin, apiSuccess, apiError } from '@/lib/supabase/helpers'
+import { parseJsonBody } from '@/lib/validate'
+import { adminUserCreateSchema } from '@/lib/schemas'
 
 export async function GET(req: NextRequest) {
   try {
@@ -36,8 +38,9 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   try {
     await requireAdmin(req)
-    const body = await req.json()
-    if (!body.email || !body.password) return apiError('Email and password are required', 400)
+    const parsed = await parseJsonBody(req, adminUserCreateSchema)
+    if (!parsed.ok) return parsed.response
+    const body = parsed.data
     const supabase = createServiceClient()
 
     const { data, error } = await supabase.auth.admin.createUser({
