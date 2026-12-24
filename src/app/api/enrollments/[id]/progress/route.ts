@@ -1,8 +1,11 @@
 import { NextRequest } from 'next/server'
 import { getDocuments, updateDocument, createDocument, getDocument } from '@/lib/supabase/db'
 import { getCurrentUser, apiSuccess, apiError } from '@/lib/supabase/helpers'
-import { sendEmail, certificateEmailHtml, lessonCompletionEmailHtml, quizResultEmailHtml } from '@/lib/email'
+import { parseJsonBody } from '@/lib/validate'
+import { progressSchema } from '@/lib/schemas'
+import { sendEmail, lessonCompletionEmailHtml, quizResultEmailHtml } from '@/lib/email'
 import { awardXp, XP } from '@/lib/gamification'
+import { issueCertificate } from '@/lib/certificates'
 
 // Record lesson completion (ordered — no skipping) and grade any lesson quiz.
 export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
@@ -14,11 +17,15 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
     const enrollment = await getDocument('enrollments', enrollmentId)
     if (!enrollment || enrollment.user_id !== user.uid) return apiError('Enrollment not found', 404)
 
-    const { lessonId, answers } = await req.json()
-    if (!lessonId) return apiError('lessonId is required', 400)
+    const parsed = await parseJsonBody(req, progressSchema)
+    if (!parsed.ok) return parsed.response
+    const { lessonId, answers } = parsed.data
 
     const lessons = await getDocuments('lessons', {
-      filters: [{ field: 'course_id', operator: 'eq', value: enrollment.course_id }],
+      filters: [
+        { field: 'course_id', operator: 'eq', value: enrollment.course_id },
+        { field: 'is_published', operator: 'eq', value: true },
+      ],
       orderBy: { field: 'order_index', direction: 'asc' },
     })
     const lesson = lessons.find(l => l.id === lessonId)
@@ -137,32 +144,17 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
           status: 'completed',
           completed_at: new Date().toISOString(),
         })
-        const certs = await getDocuments('certificates', {
-          filters: [
-            { field: 'user_id', operator: 'eq', value: user.uid },
-            { field: 'course_id', operator: 'eq', value: enrollment.course_id },
-          ],
+        const issued = await issueCertificate({
+          userId: user.uid,
+          email: user.email,
+          name: user.name,
+          courseId: enrollment.course_id,
+          courseTitle: course?.title || 'Course',
+          enrollmentId,
+          score: null,
         })
-        if (certs.length === 0) {
-          const certificateNumber = `HH-${new Date().getFullYear()}-${crypto.randomUUID().slice(0, 8).toUpperCase()}`
-          await createDocument('certificates', {
-            certificate_number: certificateNumber,
-            user_id: user.uid,
-            course_id: enrollment.course_id,
-            enrollment_id: enrollmentId,
-            recipient_name: user.name || user.email || 'Student',
-            course_title: course?.title || 'Course',
-            score: null,
-            issue_date: new Date().toISOString().slice(0, 10),
-            is_verified: true,
-          })
-          await awardXp(user.uid, XP.COURSE_COMPLETE + XP.CERTIFICATE_EARNED, 'course_complete', { course_id: enrollment.course_id })
-          const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'
-          sendEmail({
-            to: user.email || '',
-            subject: `Your certificate for ${course?.title || 'the course'} is ready 🎉`,
-            html: certificateEmailHtml(user.name || 'Student', course?.title || 'Course', `${baseUrl}/verify/${certificateNumber}`),
-          }).catch(() => {})
+        if (issued.created) {
+          // The course page picks the certificate up from /api/certificates/me.
         }
         return apiSuccess({ passed: true, score, progress: 100, enrollment: updatedEnrollment, needsFinalQuiz: false })
       }
@@ -173,6 +165,7 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
     })
     return apiSuccess({ passed: true, score, progress: percent, enrollment: updatedEnrollment, needsFinalQuiz: false })
   } catch (error: any) {
-    return apiError(error.message, 500)
+    console.error('[route] request failed:', error)
+    return apiError('Internal server error', 500)
   }
 }

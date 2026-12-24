@@ -103,8 +103,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const signOut = async () => {
     const supabase = createClient()
+    // supabase.auth.signOut() clears the session cookies server-side via
+    // @supabase/ssr; there is no custom logout endpoint.
     await supabase.auth.signOut()
-    await fetch('/api/auth/logout', { method: 'POST' }).catch(() => {})
     setUser(null)
     window.location.href = '/login'
   }

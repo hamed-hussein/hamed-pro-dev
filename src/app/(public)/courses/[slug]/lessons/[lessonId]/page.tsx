@@ -12,6 +12,7 @@ import { Breadcrumbs } from '@/components/shared/Breadcrumbs'
 import { useAuth } from '@/lib/hooks/useAuth'
 import { LessonComments } from '@/components/courses/LessonComments'
 import { CourseSidebar } from '@/components/courses/CourseSidebar'
+import { VideoPlayer } from '@/components/courses/VideoPlayer'
 
 const typeIcons: Record<string, any> = { video: Youtube, text: FileText, quiz: HelpCircle, mixed: BookOpen }
 const typeLabels: Record<string, string> = { video: 'Video', text: 'Text', quiz: 'Quiz', mixed: 'Mixed' }
@@ -124,6 +125,10 @@ export default function LessonPage() {
   const progressBar = lessons.length > 0 ? Math.round(((currentIndex + 1) / lessons.length) * 100) : 0
   const TypeIcon = typeIcons[lesson.type] || BookOpen
   const hasQuiz = lesson.quiz && lesson.quiz.length > 0
+  // Enrolled students must work through lessons in order — a locked lesson
+  // shows the lock notice instead of its video, notes, or quiz. Free previews
+  // stay open, and guests (not enrolled) still get a preview of the content.
+  const contentLocked = !!user && locked && !lesson.is_free
 
   const handleAnswer = (qIdx: number, optionIdx: number) => {
     setAnswers(a => ({ ...a, [qIdx]: optionIdx }))
@@ -282,17 +287,17 @@ export default function LessonPage() {
 
         <h1 className="text-3xl md:text-4xl font-bold mb-8">{lesson.title}</h1>
 
-        {lesson.video_url && (
-          <div className="aspect-video rounded-2xl overflow-hidden mb-8 bg-surface-card border border-border-primary">
-            <iframe src={lesson.video_url.replace('watch?v=', 'embed/').split('&')[0]} title={lesson.title} allowFullScreen className="w-full h-full" />
-          </div>
+        {!contentLocked && (
+          <VideoPlayer url={lesson.video_url} title={lesson.title} isVideoLesson={lesson.type === 'video'} />
         )}
 
+        {!contentLocked && (
         <article className="prose prose-invert max-w-none mb-12 prose-headings:text-text-primary prose-headings:font-bold prose-h2:text-2xl prose-h3:text-xl prose-p:text-text-secondary prose-p:leading-relaxed prose-a:text-brand-primary prose-a:no-underline hover:prose-a:underline prose-strong:text-text-primary prose-code:text-brand-primary prose-code:bg-surface-tertiary prose-code:px-1.5 prose-code:py-0.5 prose-code:rounded-md prose-code:text-sm prose-pre:bg-surface-tertiary prose-pre:border prose-pre:border-border-primary prose-pre:rounded-xl prose-li:text-text-secondary prose-img:rounded-xl prose-img:border prose-img:border-border-primary">
           <ReactMarkdown>{lesson.content || ''}</ReactMarkdown>
         </article>
+        )}
 
-        {lesson.resources && lesson.resources.length > 0 && (
+        {!contentLocked && lesson.resources && lesson.resources.length > 0 && (
           <Card className="mb-8">
             <CardHeader className="cursor-pointer select-none" onClick={() => setShowResources(!showResources)}>
               <CardTitle className="text-lg flex items-center justify-between">
@@ -304,7 +309,7 @@ export default function LessonPage() {
               <CardContent className="space-y-2">
                 {lesson.resources.map((r: any, i: number) => (
                   <a key={i} href={r.url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 p-3 rounded-lg hover:bg-surface-secondary transition-colors group">
-                    <Badge className="shrink-0 text-xs">{r.type.toUpperCase()}</Badge>
+                    <Badge className="shrink-0 text-xs">{(r.type || 'link').toUpperCase()}</Badge>
                     <span className="text-sm text-text-secondary group-hover:text-text-primary transition-colors">{r.title}</span>
                     <ArrowRight className="h-3.5 w-3.5 ml-auto text-text-muted" />
                   </a>
@@ -314,7 +319,7 @@ export default function LessonPage() {
           </Card>
         )}
 
-        {hasQuiz && (
+        {!contentLocked && hasQuiz && (
           <Card className="mb-8 border-brand-primary/20">
             <CardHeader>
               <CardTitle className="text-lg flex items-center gap-2"><HelpCircle className="h-5 w-5 text-brand-primary" /> Knowledge Check</CardTitle>

@@ -60,7 +60,7 @@ export async function DELETE(req: NextRequest) {
 
     const supabase = createServiceClient()
     const { error } = await supabase.storage.from(BUCKET).remove(paths)
-    if (error) return apiError(error.message, 500)
+    if (error) { console.error('[admin] service call failed:', error); return apiError('Internal server error', 500) }
     return apiSuccess({ removed: paths.length }, 'Files deleted')
   } catch (error: any) {
     return apiError(error.message, error.message === 'Unauthorized' ? 401 : 500)

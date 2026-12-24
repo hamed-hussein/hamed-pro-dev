@@ -1,18 +1,9 @@
 'use client'
-import { useState, useEffect } from 'react'
 import { motion } from 'framer-motion'
 import { Star } from 'lucide-react'
 import { Card, CardContent } from '@/components/ui/card'
 
-export function Testimonials() {
-  const [testimonials, setTestimonials] = useState<{ name: string; role: string; company: string; content: string; rating: number }[]>([])
-  useEffect(() => {
-    fetch('/api/testimonials')
-      .then(r => r.json())
-      .then(d => { if (d.success) setTestimonials(d.data || []) })
-      .catch(() => {})
-  }, [])
-
+export function Testimonials({ testimonials = [] }: { testimonials?: { name: string; role: string; company: string; content: string; rating: number }[] }) {
   if (testimonials.length === 0) return null
 
   return (

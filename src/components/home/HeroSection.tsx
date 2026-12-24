@@ -29,15 +29,11 @@ interface Settings {
   social_links?: Record<string, string>
 }
 
-export function HeroSection() {
+export function HeroSection({ settings = {} }: { settings?: Settings }) {
   const [mounted, setMounted] = useState(false)
-  const [settings, setSettings] = useState<Settings>({})
 
   useEffect(() => {
     setMounted(true)
-    fetch('/api/settings').then(r => r.json()).then(d => {
-      if (d.success) setSettings(d.data)
-    }).catch(() => {})
   }, [])
 
   const socialLinks: Record<string, string> = settings.social_links || {}

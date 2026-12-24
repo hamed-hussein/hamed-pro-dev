@@ -1,6 +1,7 @@
 import { NextRequest } from 'next/server'
 import { getDocuments, createDocument, countDocuments } from '@/lib/supabase/db'
-import { requireAdmin, apiSuccess, apiError, apiPaginated, mapFormToDb } from '@/lib/supabase/helpers'
+import { revalidatePublic } from '@/lib/revalidate'
+import { requireAdmin, apiSuccess, apiError, apiPaginated, mapFormToDb, isAdminRequest } from '@/lib/supabase/helpers'
 import { generateSlug } from '@/lib/utils/slug'
 
 // All content is admin-managed: an empty database returns an empty list.
@@ -11,7 +12,11 @@ export async function GET(req: NextRequest) {
   const category = searchParams.get('category')
   const status = searchParams.get('status')
   const featured = searchParams.get('featured')
+  const search = (searchParams.get('search') || '').trim()
   const showAll = searchParams.get('all') === 'true'
+
+  // ?all=true reveals drafts — admin sessions only.
+  if (showAll && !(await isAdminRequest(req))) return apiError('Unauthorized', 403)
 
   try {
     const filters: { field: string; operator: any; value: any }[] = []
@@ -19,6 +24,7 @@ export async function GET(req: NextRequest) {
     if (category) filters.push({ field: 'category', operator: 'eq', value: category })
     if (status === 'featured') filters.push({ field: 'featured', operator: 'eq', value: true })
     if (featured === 'true') filters.push({ field: 'featured', operator: 'eq', value: true })
+    if (search) filters.push({ field: 'search_vector', operator: 'fts', value: search })
 
     const [projects, total] = await Promise.all([
       getDocuments('projects', {
@@ -61,6 +67,7 @@ export async function POST(req: NextRequest) {
       is_published: body.isPublished ?? body.is_published ?? true,
       order_index: body.order_index ?? 0,
     })
+    revalidatePublic('projects')
     return apiSuccess(project, 'Project created')
   } catch (error: any) {
     return apiError(error.message, error.message === 'Unauthorized' ? 401 : 500)

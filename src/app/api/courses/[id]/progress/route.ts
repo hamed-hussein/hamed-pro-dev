@@ -21,7 +21,10 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
     if (!enrollment) return apiSuccess({ enrolled: false })
 
     const lessons = await getDocuments('lessons', {
-      filters: [{ field: 'course_id', operator: 'eq', value: courseId }],
+      filters: [
+        { field: 'course_id', operator: 'eq', value: courseId },
+        { field: 'is_published', operator: 'eq', value: true },
+      ],
       orderBy: { field: 'order_index', direction: 'asc' },
     })
     const progress = await getDocuments('lesson_progress', {
@@ -54,6 +57,7 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
       isCertificateIssued: enrollment.status === 'completed',
     })
   } catch (error: any) {
-    return apiError(error.message, 500)
+    console.error('[route] request failed:', error)
+    return apiError('Internal server error', 500)
   }
 }

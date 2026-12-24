@@ -36,7 +36,7 @@ export function generateSEOMetadata({
 }: SeoParams): Metadata {
   const metaTitle = title ? `${title} | ${SITE_NAME}` : SITE_NAME
   const ogImage = image || `${SITE_URL}/og/default.png`
-  const fullUrl = url ? `${SITE_URL}${url}` : SITE_URL
+  const fullUrl = url ? absoluteUrl(url) : SITE_URL
 
   return {
     title: metaTitle,

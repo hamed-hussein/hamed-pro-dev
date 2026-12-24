@@ -22,7 +22,8 @@ export const TABLE_COLUMNS: Record<string, string[]> = {
   testimonials: ['id', 'name', 'role', 'company', 'content', 'rating', 'is_published', 'order_index', 'created_at'],
   site_stats: ['id', 'label', 'value', 'suffix', 'icon', 'is_published', 'order_index', 'created_at'],
   user_xp_events: ['id', 'user_id', 'event', 'points', 'meta', 'created_at'],
-  lesson_comments: ['id', 'lesson_id', 'user_id', 'content', 'status', 'created_at'],
+  lesson_comments: ['id', 'lesson_id', 'user_id', 'content', 'status', 'parent_id', 'created_at'],
+  course_reviews: ['id', 'course_id', 'user_id', 'rating', 'title', 'body', 'status', 'created_at', 'updated_at'],
   analytics: ['id', 'page', 'event', 'referrer', 'user_agent', 'ip_address', 'created_at'],
 }
 
@@ -104,6 +105,9 @@ function parseFilters(searchParams: URLSearchParams): { filters: Op[]; select: s
     if (field === 'limit') { limit = Number(rawVal); continue }
     if (field === 'offset') continue
     // PostgREST style: field=op.value  e.g. id=eq.<uuid>, slug=like.a%25, id=in.(a,b)
+    // Full-text: search_vector=plfts(english).<query> (see db.ts 'fts' operator)
+    const fts = rawVal.match(/^(?:pl|ph|w)?fts(?:\([^)]*\))?\.([\s\S]*)$/)
+    if (fts) { filters.push({ field, op: 'fts', value: fts[1] }); continue }
     const m = rawVal.match(/^(eq|neq|gt|gte|lt|lte|like|ilike|in)\.([\s\S]*)$/)
     if (m) filters.push({ field, op: m[1], value: m[2] })
   }
@@ -127,6 +131,11 @@ function matchFilter(row: any, f: Op): boolean {
     case 'in': {
       const list = f.value.replace(/^\(|\)$/g, '').split(',').map(s => s.trim().replace(/^"|"$/g, ''))
       return list.includes(String(v))
+    }
+    // plainto_tsquery semantics: every word of the query must appear.
+    case 'fts': {
+      const hay = [row.title, row.description, row.category].filter(Boolean).join(' ').toLowerCase()
+      return f.value.toLowerCase().split(/\s+/).filter(Boolean).every(w => hay.includes(w))
     }
     default: return false
   }

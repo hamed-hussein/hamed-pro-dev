@@ -1,10 +1,8 @@
 'use client'
-import { useState, useEffect } from 'react'
 import { motion } from 'framer-motion'
 import { Card, CardContent } from '@/components/ui/card'
 import { TechIcon, techBrandColor, techIsDark } from '@/components/shared/TechIcon'
 import { SectionHeading } from '@/components/shared/SectionHeading'
-import { Loader2 } from 'lucide-react'
 
 interface Skill {
   id: string
@@ -14,27 +12,7 @@ interface Skill {
   color?: string
 }
 
-export function SkillsSection() {
-  const [skills, setSkills] = useState<Skill[]>([])
-  const [loading, setLoading] = useState(true)
-
-  useEffect(() => {
-    fetch('/api/skills')
-      .then(r => r.json())
-      .then(d => { if (d.success) setSkills(d.data || []); setLoading(false) })
-      .catch(() => setLoading(false))
-  }, [])
-
-  if (loading) {
-    return (
-      <section className="section-padding">
-        <div className="flex justify-center py-16">
-          <Loader2 className="h-8 w-8 animate-spin text-brand-primary" />
-        </div>
-      </section>
-    )
-  }
-
+export function SkillsSection({ skills = [] }: { skills?: Skill[] }) {
   if (skills.length === 0) return null
 
   const categories = Array.from(new Set(skills.map(s => s.category || 'Other')))

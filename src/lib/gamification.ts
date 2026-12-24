@@ -82,15 +82,11 @@ export async function awardXp(
   } catch {
     // Non-critical.
   }
-  try {
-    await supabase.rpc('add_xp', { uid: userId, amount: points })
-  } catch {
-    // Fallback: read-modify-write if the RPC hasn't been applied yet.
-    try {
-      const { data } = await supabase.from('profiles').select('xp_points').eq('id', userId).single()
-      await supabase.from('profiles').update({ xp_points: (data?.xp_points || 0) + points }).eq('id', userId)
-    } catch {}
-  }
+  // Single path: the atomic add_xp RPC (migration 0001). The old
+  // read-modify-write fallback raced concurrent awards and lost XP, so a
+  // failure is logged and skipped — the event log above still records it.
+  const { error } = await supabase.rpc('add_xp', { uid: userId, amount: points })
+  if (error) console.error('[gamification] add_xp RPC failed:', error.message)
   await updateStreak(userId)
 }
 

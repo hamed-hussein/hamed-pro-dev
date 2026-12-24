@@ -1,16 +1,15 @@
-'use client'
-import { useState, useEffect } from 'react'
+import { Suspense } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
-import { motion } from 'framer-motion'
-import { Search, ExternalLink, Github, ArrowRight, Loader2 } from 'lucide-react'
+import { SearchX, ExternalLink, Github, ArrowRight } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent } from '@/components/ui/card'
-import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils/cn'
 import { MetadataInjector } from '@/components/shared/MetadataInjector'
 import { Breadcrumbs } from '@/components/shared/Breadcrumbs'
+import { ProjectsSearch } from '@/components/projects/ProjectsSearch'
+import { getPublicProjects } from '@/lib/data/public'
 
 const categories = ['All', 'large', 'mini', 'school', 'ai', 'mobile', 'saas']
 
@@ -45,28 +44,24 @@ interface Project {
   image_url?: string
 }
 
-export default function ProjectsPage() {
-  const [projects, setProjects] = useState<Project[]>([])
-  const [loading, setLoading] = useState(true)
-  const [activeCategory, setActiveCategory] = useState('All')
-  const [search, setSearch] = useState('')
+// Server-rendered: category/search come from the URL and filtering happens
+// in Postgres (FTS index) via the cached data layer.
+export default async function ProjectsPage({
+  searchParams,
+}: {
+  searchParams: { category?: string; search?: string }
+}) {
+  const category = searchParams.category || 'All'
+  const query = (searchParams.search || '').trim()
+  const projects = (await getPublicProjects(category, query)) as Project[]
 
-  useEffect(() => {
+  const hrefFor = (cat: string) => {
     const params = new URLSearchParams()
-    if (activeCategory !== 'All') params.set('category', activeCategory)
-    if (search) params.set('search', search)
-    params.set('limit', '50')
-
-    fetch(`/api/projects?${params}`)
-      .then(r => r.json())
-      .then(d => { setProjects(d.data || []); setLoading(false) })
-      .catch(() => setLoading(false))
-  }, [activeCategory, search])
-
-  const filtered = projects.filter(p => {
-    const matchSearch = !search || p.title.toLowerCase().includes(search.toLowerCase()) || p.description.toLowerCase().includes(search.toLowerCase())
-    return matchSearch
-  })
+    if (cat !== 'All') params.set('category', cat)
+    if (query) params.set('search', query)
+    const qs = params.toString()
+    return qs ? `/projects?${qs}` : '/projects'
+  }
 
   return (
     <main id="main-content" className="section-padding">
@@ -78,28 +73,24 @@ export default function ProjectsPage() {
             <h1 className="text-4xl md:text-5xl font-bold mb-2">Featured <span className="gradient-text">Projects</span></h1>
             <p className="text-text-secondary">Explore my portfolio of web applications, mobile apps, and AI/ML projects.</p>
           </div>
-          <div className="relative w-full md:w-72">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-text-muted" />
-            <Input placeholder="Search projects..." value={search} onChange={e => setSearch(e.target.value)} className="pl-10" />
-          </div>
+          <Suspense fallback={<div className="w-full md:w-72 h-10" />}>
+            <ProjectsSearch initialQuery={query} />
+          </Suspense>
         </div>
 
         <div className="flex flex-wrap gap-2 mb-8">
           {categories.map(cat => (
-            <button key={cat} onClick={() => setActiveCategory(cat)} className={cn(
+            <Link key={cat} href={hrefFor(cat)} className={cn(
               'px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200',
-              activeCategory === cat ? 'bg-brand-primary text-white' : 'bg-surface-card text-text-secondary hover:text-text-primary border border-border-primary'
-            )}>{cat === 'All' ? 'All' : categoryLabels[cat] || cat}</button>
+              category === cat ? 'bg-brand-primary text-white' : 'bg-surface-card text-text-secondary hover:text-text-primary border border-border-primary'
+            )}>{cat === 'All' ? 'All' : categoryLabels[cat] || cat}</Link>
           ))}
         </div>
 
-        {loading ? (
-          <div className="flex items-center justify-center py-20"><Loader2 className="h-8 w-8 animate-spin text-brand-primary" /></div>
-        ) : (
+        {projects.length > 0 ? (
           <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {filtered.map((p, i) => (
-                  <motion.div key={p.id} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }}>
-                    <Link href={`/projects/${p.slug}`} className="block h-full">
+            {projects.map((p, i) => (
+              <Link key={p.id} href={`/projects/${p.slug}`} className="block h-full">
                 <Card className="h-full card-hover group overflow-hidden">
                   <div className={cn('h-48 rounded-t-xl bg-gradient-to-br relative', gradients[i % gradients.length])}>
                     {p.image_url ? (
@@ -120,22 +111,23 @@ export default function ProjectsPage() {
                       {(p.tech_stack || []).slice(0, 4).map((t: string) => <Badge key={t} className="text-xs bg-brand-primary/10 text-brand-primary border-brand-primary/20">{t}</Badge>)}
                     </div>
                     <div className="flex items-center gap-4 pt-4 border-t border-border-primary">
-                      {p.demo_url && <a href={p.demo_url} target="_blank" className="flex items-center gap-1.5 text-sm text-text-secondary hover:text-brand-primary transition-colors"><ExternalLink className="h-3.5 w-3.5" /> Live Demo</a>}
-                      {p.github_url && <a href={p.github_url} target="_blank" className="flex items-center gap-1.5 text-sm text-text-secondary hover:text-brand-primary transition-colors"><Github className="h-3.5 w-3.5" /> GitHub</a>}
+                      {p.demo_url && <a href={p.demo_url} target="_blank" rel="noreferrer" className="flex items-center gap-1.5 text-sm text-text-secondary hover:text-brand-primary transition-colors"><ExternalLink className="h-3.5 w-3.5" /> Live Demo</a>}
+                      {p.github_url && <a href={p.github_url} target="_blank" rel="noreferrer" className="flex items-center gap-1.5 text-sm text-text-secondary hover:text-brand-primary transition-colors"><Github className="h-3.5 w-3.5" /> GitHub</a>}
                       <ArrowRight className="h-4 w-4 text-text-muted ml-auto group-hover:text-brand-primary group-hover:translate-x-1 transition-all" />
                     </div>
                   </CardContent>
-                  </Card>
-                    </Link>
-                </motion.div>
+                </Card>
+              </Link>
             ))}
           </div>
-        )}
-
-        {!loading && filtered.length === 0 && (
+        ) : (
           <div className="text-center py-16">
-            <p className="text-text-muted mb-4">No projects yet.</p>
-            <p className="text-sm text-text-muted">Projects will appear here once added from the admin panel.</p>
+            <SearchX className="h-10 w-10 mx-auto text-text-muted mb-4" />
+            <p className="text-text-muted mb-2">No projects match your search.</p>
+            <p className="text-sm text-text-muted mb-6">Projects appear here once added from the admin panel.</p>
+            <Button variant="outline" asChild>
+              <Link href="/projects">Clear filters</Link>
+            </Button>
           </div>
         )}
       </div>

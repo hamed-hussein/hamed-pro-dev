@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
 import { createDocument } from '@/lib/supabase/db'
 import { requireAdmin } from '@/lib/supabase/helpers'
+import crypto from 'crypto'
 
 const AUTH_URL = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/auth/v1`
 
@@ -20,15 +21,23 @@ async function authFetch(path: string, options: RequestInit = {}) {
   return data
 }
 
+function secretMatches(provided: string | null, expected: string): boolean {
+  if (!provided) return false
+  const a = Buffer.from(provided)
+  const b = Buffer.from(expected)
+  return a.length === b.length && crypto.timingSafeEqual(a, b)
+}
+
 // Admin bootstrap only: ensures the admin auth user + profile exist.
 // NOTE: no content is seeded here — all content is created by the admin
-// via /admin-control.
+// via /admin-control. The endpoint fails closed: without SEED_SECRET
+// configured it can only be used by an authenticated admin.
 export async function POST(req: NextRequest) {
   try {
-    // Gate: require a shared secret header (SEED_SECRET) or an authenticated admin.
+    // Gate: require the shared secret header (SEED_SECRET) or an authenticated admin.
     const seedSecret = process.env.SEED_SECRET
     const provided = req.headers.get('x-seed-secret')
-    if (seedSecret && provided === seedSecret) {
+    if (seedSecret && secretMatches(provided, seedSecret)) {
       // authorized via secret
     } else {
       try {

@@ -36,15 +36,7 @@ function AnimatedNumber({ value, suffix = '' }: { value: number; suffix?: string
   return <span ref={ref}>{count}{suffix}</span>
 }
 
-export function StatsBar() {
-  const [stats, setStats] = useState<{ icon: string; value: number | string; label: string; suffix?: string }[]>([])
-  useEffect(() => {
-    fetch('/api/stats')
-      .then(r => r.json())
-      .then(d => { if (d.success) setStats(d.data || []) })
-      .catch(() => {})
-  }, [])
-
+export function StatsBar({ stats = [] }: { stats?: { icon: string; value: number | string; label: string; suffix?: string }[] }) {
   if (stats.length === 0) return null
 
   return (

@@ -18,7 +18,7 @@ export async function GET(req: NextRequest) {
     if (status !== 'all') query = query.eq('status', status)
 
     const { data, error } = await query
-    if (error) return apiError(error.message, 500)
+    if (error) { console.error('[admin] service call failed:', error); return apiError('Internal server error', 500) }
 
     const comments = (data || []).map((c: any) => ({
       id: c.id,

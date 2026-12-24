@@ -4,7 +4,7 @@ import { useParams } from 'next/navigation'
 import Link from 'next/link'
 import Image from 'next/image'
 import ReactMarkdown from 'react-markdown'
-import { Loader2, Clock, BookOpen, HelpCircle, Award, ChevronRight, XCircle, CheckCircle } from 'lucide-react'
+import { Loader2, Clock, BookOpen, HelpCircle, Award, ChevronRight, XCircle, CheckCircle, Users, PlayCircle, ListChecks, Target } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -13,6 +13,7 @@ import { MetadataInjector } from '@/components/shared/MetadataInjector'
 import { Breadcrumbs } from '@/components/shared/Breadcrumbs'
 import { CourseJsonLd } from '@/components/shared/JsonLd'
 import { CourseSidebar } from '@/components/courses/CourseSidebar'
+import { CourseReviews } from '@/components/courses/CourseReviews'
 import { useAuth } from '@/lib/hooks/useAuth'
 
 interface ProgressData {
@@ -187,9 +188,40 @@ export default function CourseDetailPage() {
         <div className="flex flex-wrap gap-4 mb-8 text-sm text-text-muted">
           {course.duration && <span className="flex items-center gap-1"><Clock className="h-4 w-4" /> {course.duration}</span>}
           <span className="flex items-center gap-1"><BookOpen className="h-4 w-4" /> {lessons.length} lessons</span>
+          <span className="flex items-center gap-1"><PlayCircle className="h-4 w-4" /> {lessons.filter((l: any) => l.video_url).length} videos</span>
+          {(course.enrolled ?? 0) > 0 && <span className="flex items-center gap-1"><Users className="h-4 w-4" /> {course.enrolled} enrolled</span>}
         </div>
 
         {course.content && <article className="prose prose-invert max-w-none mb-8 prose-headings:text-text-primary prose-p:text-text-secondary prose-a:text-brand-primary"><ReactMarkdown>{course.content}</ReactMarkdown></article>}
+
+        {((course.outcomes?.length || 0) > 0 || (course.prerequisites?.length || 0) > 0) && (
+          <div className="grid sm:grid-cols-2 gap-4 mb-8">
+            {(course.outcomes?.length || 0) > 0 && (
+              <Card>
+                <CardHeader className="pb-2"><CardTitle className="text-base flex items-center gap-2"><Target className="h-4 w-4 text-brand-primary" /> What you&apos;ll learn</CardTitle></CardHeader>
+                <CardContent>
+                  <ul className="space-y-2 text-sm text-text-secondary">
+                    {course.outcomes.map((o: string, i: number) => (
+                      <li key={i} className="flex items-start gap-2"><CheckCircle className="h-4 w-4 mt-0.5 shrink-0 text-green-500" /> <span>{o}</span></li>
+                    ))}
+                  </ul>
+                </CardContent>
+              </Card>
+            )}
+            {(course.prerequisites?.length || 0) > 0 && (
+              <Card>
+                <CardHeader className="pb-2"><CardTitle className="text-base flex items-center gap-2"><ListChecks className="h-4 w-4 text-brand-primary" /> Prerequisites</CardTitle></CardHeader>
+                <CardContent>
+                  <ul className="space-y-2 text-sm text-text-secondary">
+                    {course.prerequisites.map((p: string, i: number) => (
+                      <li key={i} className="flex items-start gap-2"><BookOpen className="h-4 w-4 mt-0.5 shrink-0 text-text-muted" /> <span>{p}</span></li>
+                    ))}
+                  </ul>
+                </CardContent>
+              </Card>
+            )}
+          </div>
+        )}
 
         </div>
         {/* Sidebar: course contents + progress + primary action */}
@@ -287,6 +319,7 @@ export default function CourseDetailPage() {
             </Card>
           </div>
         )}
+        {course && <CourseReviews courseId={course.id} enrolled={!!enrolled} />}
     </main>
   )
 }

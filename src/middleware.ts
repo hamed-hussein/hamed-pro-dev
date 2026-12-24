@@ -14,7 +14,6 @@ export const config = {
     '/invite/:path*',
     '/profile/:path*',
     '/admin-control/:path*',
-    '/saved-jobs/:path*',
     '/((?!_next/static|_next/image|favicon.ico|.*\\.png$|.*\\.jpg$|.*\\.svg$|.*\\.ico$).*)',
   ],
 }

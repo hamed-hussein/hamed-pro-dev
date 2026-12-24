@@ -75,16 +75,22 @@ from your own domain reliably, connect **Resend**:
 
 ## Database Setup
 
-1. Open **Supabase Dashboard → SQL Editor**.
-2. Run **`supabase/apply-2026-09-08.sql`** — the full, idempotent migration
-   (base tables + RLS + enrollments/lesson_progress/certificates/saved_jobs +
-   gamification + referrals + project detail fields). One paste, safe to re-run.
-3. Run `supabase/storage-policies.sql` to set up the `uploads` bucket.
-4. (Optional, if you prefer the step-by-step originals instead of the combined
-   file: `supabase/schema.sql` then
-   `supabase/plan/2026-09-08_learning_and_fixes.sql`.)
-5. Set `SUPABASE_SERVICE_ROLE_KEY` in your environment (Vercel env var + local
-   `.env`). The placeholder in the repo was intentionally rotated out.
+Apply the migrations in order — each is idempotent and records itself in
+the `schema_migrations` table:
+
+1. `supabase/migrations/0001_baseline.sql` — full schema (tables, RLS,
+   storage bucket, learning tables, gamification).
+2. `supabase/migrations/0002_certificates_comments.sql` — certificate
+   uniqueness, threaded comments, email opt-out.
+
+With the Supabase CLI: `supabase db push`. Or paste each file into
+**Supabase Dashboard → SQL Editor**. Historical SQL files live in
+`docs/db-history/` for reference only. See `supabase/migrations/README.md`
+for the RLS decision (service-role client as the security boundary).
+
+`npm run check:schema` verifies the migrations cover every column the API
+writes. Set `SUPABASE_SERVICE_ROLE_KEY` in your environment (Vercel env var
++ local `.env`).
 
 ## Seeding
 

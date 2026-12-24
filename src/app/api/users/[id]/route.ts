@@ -57,7 +57,7 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
 
     if (action === 'deleteUser') {
       const { error } = await supabase.auth.admin.deleteUser(params.id)
-      if (error) return apiError(error.message, 500)
+      if (error) { console.error('[admin] service call failed:', error); return apiError('Internal server error', 500) }
       // Clean up the profile row too (auth deletion doesn't cascade to it) —
       // otherwise the users list keeps showing a ghost.
       await supabase.from('profiles').delete().eq('id', params.id)
@@ -66,13 +66,13 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
 
     if (action === 'suspend') {
       const { error } = await supabase.auth.admin.updateUserById(params.id, { ban_duration: '87600h' })
-      if (error) return apiError(error.message, 500)
+      if (error) { console.error('[admin] service call failed:', error); return apiError('Internal server error', 500) }
       return apiSuccess(null, 'User suspended')
     }
 
     if (action === 'unsuspend') {
       const { error } = await supabase.auth.admin.updateUserById(params.id, { ban_duration: 'none' })
-      if (error) return apiError(error.message, 500)
+      if (error) { console.error('[admin] service call failed:', error); return apiError('Internal server error', 500) }
       return apiSuccess(null, 'User unsuspended')
     }
 

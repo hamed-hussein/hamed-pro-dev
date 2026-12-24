@@ -71,6 +71,7 @@ async function main() {
   await testCommentsModeration()
   console.log('\n========== CERTIFICATE VERIFY + MEDIA + MISC ==========')
   await testMisc()
+  await testCourseReviews()
   server.close()
 
   console.log(`\n========== RESULTS: ${passed} passed, ${failed} failed ==========`)
@@ -148,7 +149,7 @@ async function testCourses() {
   const pubd = await jsonOf(pub)
   check('public course list hides drafts', pubd?.success && pubd.data.length === 1 && pubd.data[0].id === courseA.id, pubd?.data?.map((c: any) => c.slug))
 
-  const adm = await GET(req('/api/courses?all=true'))
+  const adm = await GET(req('/api/courses?all=true', { as: 'admin' }))
   const admd = await jsonOf(adm)
   check('admin course list returns all with lessons_count', admd?.success && admd.data.length === 2 && admd.data[0].lessons_count === 0, admd?.data?.map((c: any) => c.lessons_count))
 
@@ -270,7 +271,8 @@ async function testLearningFlow() {
   check('lesson quiz fail (score < 70) blocks completion', fail1d?.success && fail1d.data.passed === false && fail1d.data.score === 0, fail1d)
   const ok1 = await progressPost(req(`/api/enrollments/${enrollment.id}/progress`, { method: 'POST', as: 'student', body: { lessonId: lessons[0].id, answers: [1] } }), { params: { id: enrollment.id } })
   const ok1d = await jsonOf(ok1)
-  check('lesson 1 completed with passing quiz', ok1d?.success && ok1d.data.passed === true && ok1d.data.progress === 25, ok1d)
+  // Draft lessons don't count: 1 of 3 published lessons = 33%.
+  check('lesson 1 completed with passing quiz', ok1d?.success && ok1d.data.passed === true && ok1d.data.progress === 33, ok1d)
 
   // complete remaining lessons (no quiz now? lessons 2,3,4 have quiz from the form)
   for (let i = 1; i < lessons.length; i++) {
@@ -299,6 +301,41 @@ async function testLearningFlow() {
   const mined = await jsonOf(mine)
   check('certificates/me lists the certificate', mined?.success && mined.data?.length === 1 && mined.data[0].certificate_number === certNumber, mined)
 
+  // Idempotent re-issue: completing again with the same answers must not
+  // create a second certificate for the same user + course.
+  const again = await completePost(req(`/api/enrollments/${enrollment.id}/complete`, { method: 'POST', as: 'student', body: { answers: [0] } }), { params: { id: enrollment.id } })
+  const againd = await jsonOf(again)
+  check('re-completion returns the same certificate (no duplicate)', againd?.success === true && againd.data.certificateNumber === certNumber, againd)
+  check('still exactly one certificate row for user+course', rows.certificates.filter((c: any) => c.user_id === STUDENT_ID && c.course_id === courseA.id).length === 1, rows.certificates)
+
+  // PDF download: public, real PDF bytes, 404 for unknown numbers.
+  const { GET: certPdf } = await import('@/app/api/certificates/[number]/pdf/route')
+  const pdfRes = await certPdf(req(`/api/certificates/${certNumber}/pdf`), { params: { number: certNumber } })
+  const pdfBody = Buffer.from(await pdfRes.arrayBuffer())
+  check('certificate PDF downloads (200, application/pdf, %PDF header)', pdfRes.status === 200 && !!pdfRes.headers.get('content-type')?.includes('application/pdf') && pdfBody.subarray(0, 5).toString() === '%PDF-', { status: pdfRes.status, bytes: pdfBody.length })
+  const pdfBad = await certPdf(req('/api/certificates/HH-2026-NOPE/pdf'), { params: { number: 'HH-2026-NOPE' } })
+  check('unknown certificate PDF → 404', pdfBad.status === 404)
+
+  // Admin certificate management: list, search, revoke/restore.
+  const { GET: adminCerts } = await import('@/app/api/admin/certificates/route')
+  const { POST: adminCertAction } = await import('@/app/api/admin/certificates/[number]/route')
+  const adminList = await adminCerts(req('/api/admin/certificates', { as: 'admin' }))
+  const adminListd = await jsonOf(adminList)
+  check('admin certificate list includes the issued certificate', adminListd?.success && adminListd.data.certificates.some((c: any) => c.certificate_number === certNumber), adminListd?.data)
+  const anonList = await adminCerts(req('/api/admin/certificates'))
+  check('admin certificate list requires admin', anonList.status === 401)
+  const revoked = await adminCertAction(req(`/api/admin/certificates/${certNumber}`, { method: 'POST', as: 'admin', body: { action: 'revoke' } }), { params: { number: certNumber } })
+  check('admin can revoke a certificate', (await jsonOf(revoked))?.success === true && rows.certificates.find((c: any) => c.certificate_number === certNumber)?.is_verified === false)
+  const verifyRevoked = await (await import('@/app/api/certificates/[number]/route')).GET(req(`/api/certificates/${certNumber}`), { params: { number: certNumber } })
+  check('revoked certificate no longer verifies', verifyRevoked.status === 404)
+  const restored = await adminCertAction(req(`/api/admin/certificates/${certNumber}`, { method: 'POST', as: 'admin', body: { action: 'restore' } }), { params: { number: certNumber } })
+// CV PDF: generated from settings, real PDF bytes.
+  const { GET: cvPdf } = await import('@/app/api/cv/pdf/route')
+  const cvRes = await cvPdf()
+  const cvBody = Buffer.from(await cvRes.arrayBuffer())
+  check('CV PDF generates (%PDF header)', cvRes.status === 200 && !!cvRes.headers.get('content-type')?.includes('application/pdf') && cvBody.subarray(0, 5).toString() === '%PDF-', { status: cvRes.status, bytes: cvBody.length })
+  check('admin can restore a certificate', (await jsonOf(restored))?.success === true && rows.certificates.find((c: any) => c.certificate_number === certNumber)?.is_verified === true)
+
   const list = await enrollGet(req('/api/enrollments', { as: 'student' }))
   check('enrollments GET lists completed enrollment', (await jsonOf(list))?.data?.[0]?.status === 'completed')
   const me = await enrollMe(req('/api/enrollments/me', { as: 'student' }))
@@ -314,9 +351,13 @@ async function testContact() {
   const { POST, GET } = await import('@/app/api/contact/route')
   const { POST: itemPost } = await import('@/app/api/contact/[id]/route')
 
-  const post = await POST(req('/api/contact', { method: 'POST', body: { name: 'Vis', email: 'v@x.y', subject: 'Hi', reason: 'Web Application Development', message: 'Hello there', honeypot: 'spam', extra_junk: true } }))
+  const post = await POST(req('/api/contact', { method: 'POST', body: { name: 'Vis', email: 'v@x.io', subject: 'Hi', reason: 'Web Application Development', message: 'Hello there', extra_junk: true } }))
   const d = await jsonOf(post)
   check('contact POST accepts and succeeds', d?.success === true, d)
+
+  // Honeypot tripped (bot): pretend success, store nothing.
+  const bot = await POST(req('/api/contact', { method: 'POST', body: { name: 'Bot', email: 'bot@x.io', message: 'buy followers', honeypot: 'spam' } }))
+  check('honeypot submission is dropped silently', (await jsonOf(bot))?.success === true && rows.contacts.length === 1)
 
   const row = rows.contacts[0]
   check('contact insert whitelisted to real columns with reason folded in', row && row.message === 'Reason: Web Application Development\n\nHello there' && !('reason' in row) && !('honeypot' in row), row)
@@ -389,9 +430,9 @@ async function testOtherEntities() {
   const projUpd = await (await import('@/app/api/projects/[id]/route')).POST(req(`/api/projects/${prd.data.id}`, { method: 'POST', as: 'admin', body: { title: 'Nova 2', description: 'Platform', isPublished: true } }), { params: { id: prd.data.id } })
   check('project update maps isPublished', (await jsonOf(projUpd))?.data?.is_published === true)
 
-  const n1 = await newsPost(req('/api/newsletter', { method: 'POST', body: { email: 'sub@x.y' } }))
+  const n1 = await newsPost(req('/api/newsletter', { method: 'POST', body: { email: 'sub@x.io' } }))
   check('newsletter subscribe', (await jsonOf(n1))?.success)
-  const n2 = await newsPost(req('/api/newsletter', { method: 'POST', body: { email: 'sub@x.y' } }))
+  const n2 = await newsPost(req('/api/newsletter', { method: 'POST', body: { email: 'sub@x.io' } }))
   check('newsletter duplicate rejected (409)', n2.status === 409)
 }
 
@@ -406,7 +447,7 @@ async function testUsersAdmin() {
   check('user create (invite) succeeds', (await created)?.success === true, await created)
   const newbie = authUsers.find(u => u.email === 'newbie@demo.dev')
   check('user create also creates the profile row', !!newbie && rows.profiles.some(p => p.id === newbie?.id))
-  const dup = createUser(req('/api/users', { method: 'POST', as: 'admin', body: { email: 'newbie@demo.dev', name: 'x', password: 'y' } }))
+  const dup = createUser(req('/api/users', { method: 'POST', as: 'admin', body: { email: 'newbie@demo.dev', name: 'x', password: 'Passw0rd!' } }))
   check('duplicate email rejected (409)', (await dup).status === 409)
   const missing = createUser(req('/api/users', { method: 'POST', as: 'admin', body: { email: 'nopass@demo.dev' } }))
   check('user create validates email+password (400)', (await missing).status === 400)
@@ -518,7 +559,9 @@ async function testMisc() {
   const listMedia = mediaRoutes.GET
   const deleteMedia = mediaRoutes.DELETE
   const fd = new FormData()
-  fd.append('file', new File([new Uint8Array(2048)], 'cover.png', { type: 'image/png' }), 'cover.png')
+  // Real 1x1 PNG (magic bytes) — uploads are now validated by content, not by the client-sent MIME type.
+  const pngBytes = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+ip1sAAAAASUVORK5CYII=', 'base64')
+  fd.append('file', new File([pngBytes], 'cover.png', { type: 'image/png' }), 'cover.png')
   fd.append('folder', 'hamedpro/test')
   const up = jsonOf(await uploadMedia(new NextRequest('http://localhost:3000/api/media/upload', { method: 'POST', headers: { cookie: sessionCookie('admin-token') }, body: fd })))
   const upd = await up
@@ -526,7 +569,7 @@ async function testMisc() {
 
   const list = jsonOf(await listMedia(req('/api/media', { as: 'admin' })))
   const listd = await list
-  check('media list shows the uploaded file (uuid name, right folder/size)', listd?.success && listd.data.some((f: any) => f.folder === 'hamedpro/test' && f.path.startsWith('hamedpro/test/') && f.size === 2048), listd)
+  check('media list shows the uploaded file (uuid name, right folder/size)', listd?.success && listd.data.some((f: any) => f.folder === 'hamedpro/test' && f.path.startsWith('hamedpro/test/') && f.size === 68), listd)
 
   const del = jsonOf(await deleteMedia(req('/api/media', { method: 'DELETE', as: 'admin', body: { paths: ['uploads/hamedpro/test/cover.png'] } })))
   check('media delete removes file', (await del)?.success && !storageFiles['uploads/hamedpro/test/cover.png'])
@@ -553,3 +596,35 @@ main().catch(e => {
   console.error('HARNESS ERROR:', e)
   process.exit(2)
 })
+
+// ---------------------------------------------------------------------------
+async function testCourseReviews() {
+  console.log('\n========== COURSE REVIEWS ==========')
+  const { GET, POST, DELETE } = await import('@/app/api/courses/[id]/reviews/route')
+
+  // Student is enrolled in courseA (from the learning flow).
+  const ok = await POST(req(`/api/courses/${courseA.id}/reviews`, { method: 'POST', as: 'student', body: { rating: 5, title: 'Great course', body: 'Clear explanations and hands-on lessons.' } }), { params: { id: courseA.id } })
+  check('enrolled student can submit a review', (await jsonOf(ok))?.success === true, await jsonOf(ok))
+  check('new review starts pending (moderation)', rows.course_reviews[0]?.status === 'pending', rows.course_reviews[0])
+
+  const dup = await POST(req(`/api/courses/${courseA.id}/reviews`, { method: 'POST', as: 'student', body: { rating: 4, body: 'Second one' } }), { params: { id: courseA.id } })
+  check('duplicate review rejected (409)', dup.status === 409)
+
+  const bad = await POST(req(`/api/courses/${courseA.id}/reviews`, { method: 'POST', as: 'student', body: { rating: 9, body: 'Too high' } }), { params: { id: courseA.id } })
+  check('rating outside 1-5 rejected (400)', bad.status === 400)
+
+  // Public list hides pending reviews.
+  const pub = await GET(req(`/api/courses/${courseA.id}/reviews`), { params: { id: courseA.id } })
+  const pubd = await jsonOf(pub)
+  check('public list hides pending reviews', pubd?.success && pubd.data.count === 0, pubd?.data)
+
+  // Admin approval path: flip status directly, then public list shows it.
+  rows.course_reviews[0].status = 'approved'
+  const pub2 = await GET(req(`/api/courses/${courseA.id}/reviews`), { params: { id: courseA.id } })
+  const pub2d = await jsonOf(pub2)
+  check('approved review is public with average', pub2d?.data.count === 1 && pub2d.data.average === 5 && pub2d.data.reviews[0].author?.name, pub2d?.data)
+
+  // Admin can reject (remove) a review.
+  const rej = await DELETE(req(`/api/courses/${courseA.id}/reviews?reviewId=${rows.course_reviews[0].id}`, { method: 'DELETE', as: 'admin' }))
+  check('admin rejects a review', (await jsonOf(rej))?.success === true && rows.course_reviews[0].status === 'rejected')
+}

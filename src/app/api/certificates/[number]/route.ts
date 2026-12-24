@@ -22,6 +22,7 @@ export async function GET(req: NextRequest, { params }: { params: { number: stri
       verifyUrl: `/verify/${params.number}`,
     })
   } catch (error: any) {
-    return apiError(error.message, 500)
+    console.error('[route] request failed:', error)
+    return apiError('Internal server error', 500)
   }
 }

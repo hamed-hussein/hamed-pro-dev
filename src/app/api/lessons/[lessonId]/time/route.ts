@@ -41,6 +41,7 @@ export async function POST(req: NextRequest, { params }: { params: { lessonId: s
     })
     return apiSuccess({ timeSpentSeconds: created?.time_spent_seconds ?? delta })
   } catch (error: any) {
-    return apiError(error.message, 500)
+    console.error('[route] request failed:', error)
+    return apiError('Internal server error', 500)
   }
 }

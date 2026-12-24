@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { motion } from 'framer-motion'
 import { FolderOpen, GraduationCap, Users, Settings, Zap, Trophy, TrendingUp, Eye, BarChart3, MessageSquare } from 'lucide-react'
+import { AnalyticsChart } from '@/components/admin/AnalyticsChart'
 
 interface Stats {
   projects: number
@@ -16,18 +17,21 @@ interface Stats {
 
 export default function AdminDashboard() {
   const [stats, setStats] = useState<Stats>({ projects: 0, courses: 0, users: 0, skills: 0, achievements: 0, siteStats: 0, testimonials: 0 })
+  const [viewsByDay, setViewsByDay] = useState<{ name: string; views: number }[]>([])
+  const [totalViews, setTotalViews] = useState(0)
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
     Promise.all([
       fetch('/api/projects?all=true').then(r => r.json()),
       fetch('/api/courses?all=true').then(r => r.json()),
-      fetch('/api/skills').then(r => r.json()),
+      fetch('/api/skills?all=true').then(r => r.json()),
       fetch('/api/achievements').then(r => r.json()),
       fetch('/api/users').then(r => r.json()),
-      fetch('/api/stats').then(r => r.json()),
-      fetch('/api/testimonials').then(r => r.json()),
-    ]).then(([p, c, s, a, u, st, t]) => {
+      fetch('/api/stats?all=true').then(r => r.json()),
+      fetch('/api/testimonials?all=true').then(r => r.json()),
+      fetch('/api/analytics').then(r => r.json()).catch(() => ({ data: [] })),
+    ]).then(([p, c, s, a, u, st, t, analytics]) => {
       setStats({
         projects: p.data?.length || 0,
         courses: c.data?.length || 0,
@@ -37,6 +41,24 @@ export default function AdminDashboard() {
         siteStats: st.data?.length || 0,
         testimonials: t.data?.length || 0,
       })
+      // Aggregate real pageview events (last 30 days from the API) by day.
+      const events: { page?: string; event?: string; created_at?: string }[] = Array.isArray(analytics.data) ? analytics.data : []
+      const pageviews = events.filter(e => (e.event || 'pageview') === 'pageview' && e.created_at)
+      setTotalViews(pageviews.length)
+      const byDay = new Map<string, number>()
+      for (const e of pageviews) {
+        const day = e.created_at!.slice(0, 10)
+        byDay.set(day, (byDay.get(day) || 0) + 1)
+      }
+      const days = Array.from({ length: 14 }, (_, i) => {
+        const d = new Date()
+        d.setDate(d.getDate() - (13 - i))
+        return d.toISOString().slice(0, 10)
+      })
+      setViewsByDay(days.map(day => ({
+        name: new Date(day + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
+        views: byDay.get(day) || 0,
+      })))
       setLoading(false)
     }).catch(() => setLoading(false))
   }, [])
@@ -85,6 +107,12 @@ export default function AdminDashboard() {
           </motion.div>
         ))}
       </div>
+
+      {viewsByDay.length > 0 && (
+        <div className="mb-8">
+          <AnalyticsChart data={viewsByDay} title={`Page views — last 14 days (${totalViews.toLocaleString()} total)`} />
+        </div>
+      )}
 
       <div className="grid md:grid-cols-2 gap-6">
         <div className="admin-card">
