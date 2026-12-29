@@ -6,6 +6,7 @@ import { ScrollToTop } from '@/components/shared/ScrollToTop'
 import { ServiceWorkerRegister } from '@/components/shared/ServiceWorkerRegister'
 import { WebSiteJsonLd } from '@/components/shared/JsonLd'
 import { getDocuments } from '@/lib/supabase/db'
+import { Analytics } from '@vercel/analytics/next'
 import './globals.css'
 
 export const dynamic = 'force-dynamic'
@@ -102,6 +103,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <ScrollToTop />
           <ServiceWorkerRegister />
         </Providers>
+        <Analytics />
       </body>
     </html>
   )
