@@ -488,6 +488,17 @@
     padding-bottom: env(safe-area-inset-bottom, 0px);
   }
 
+  /* Header / tab-bar background.
+     `bg-surface-primary/95` was silently dropped by Tailwind (the surface
+     tokens are plain CSS variables, which cannot take an opacity modifier), so
+     the mobile navbar had no background at all — only a blur — and the page
+     showed through behind the links. This paints a near-opaque surface with a
+     solid fallback for browsers without color-mix(). */
+  .nav-surface {
+    background-color: var(--bg-primary);
+    background-color: color-mix(in srgb, var(--bg-primary) 96%, transparent);
+  }
+
   /* Leaves room for the fixed mobile tab bar so the footer stays reachable. */
   .pb-tabbar {
     padding-bottom: calc(4.25rem + env(safe-area-inset-bottom, 0px));

@@ -53,10 +53,18 @@ export function FeaturedProjects({ projects = [] }: { projects?: any[] }) {
               <Card
                 key={p.id}
                 className={cn(
-                  'group h-full overflow-hidden border-border-primary transition-colors duration-300 hover:border-violet-400/40',
+                  'group relative h-full overflow-hidden border-border-primary transition-colors duration-300 hover:border-violet-400/40',
                   BENTO[i]
                 )}
               >
+                {/* The card has always looked clickable (hover lift + arrow) but
+                    was not. The overlay link makes the whole tile navigate to the
+                    project page while the demo/GitHub links stay clickable. */}
+                <Link
+                  href={`/projects/${p.slug}`}
+                  className="absolute inset-0 z-10 rounded-xl"
+                  aria-label={`View ${p.title}`}
+                />
                 <div
                   className={cn(
                     'relative overflow-hidden',
@@ -96,20 +104,20 @@ export function FeaturedProjects({ projects = [] }: { projects?: any[] }) {
                       {tech.slice(0, isHeroCard ? 5 : 3).map(t => (
                         <Badge
                           key={t}
-                          className="border-violet-500/20 bg-violet-500/10 text-[10px] font-medium text-violet-400"
+                          className="border-violet-500/20 bg-violet-500/10 text-[11px] font-medium text-violet-400"
                         >
                           {t}
                         </Badge>
                       ))}
                       {tech.length > (isHeroCard ? 5 : 3) && (
-                        <Badge className="border-border-primary bg-surface-tertiary text-[10px] text-text-muted">
+                        <Badge className="border-border-primary bg-surface-tertiary text-[11px] text-text-muted">
                           +{tech.length - (isHeroCard ? 5 : 3)}
                         </Badge>
                       )}
                     </div>
                   )}
 
-                  <div className="mt-auto flex items-center gap-4 border-t border-border-primary pt-3">
+                  <div className="relative z-20 mt-auto flex items-center gap-4 border-t border-border-primary pt-3">
                     {p.demo_url && (
                       <a
                         href={p.demo_url}

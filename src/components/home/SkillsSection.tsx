@@ -45,7 +45,7 @@ export function SkillsSection({ skills = [] }: { skills?: Skill[] }) {
           eyebrow="My toolbox"
           title="Tech"
           highlight="Stack"
-          description="Technologies I work with daily — from frontend to AI/ML and the cloud."
+          description="Full-stack development, AI and machine learning, and cybersecurity, from web and mobile apps to security testing."
         />
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-4 md:gap-5">
@@ -61,7 +61,7 @@ export function SkillsSection({ skills = [] }: { skills?: Skill[] }) {
               >
                 <CardContent className="p-4 md:p-5">
                   <div className="mb-3.5 flex items-center justify-between">
-                    <h3 className="text-[11px] font-bold uppercase tracking-[0.14em] text-text-muted">
+                    <h3 className="text-xs font-bold uppercase tracking-[0.14em] text-text-muted">
                       {cat}
                     </h3>
                     <span className="text-[10px] font-medium text-text-muted/70">{items.length}</span>

@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { Github, Linkedin, Twitter, Instagram, Send, Briefcase, GraduationCap, MapPin } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { CV_PATH, CV_FILENAME } from '@/lib/cv'
 import { SafeImage } from '@/components/shared/SafeImage'
 
 const iconMap: Record<string, any> = {
@@ -141,9 +142,13 @@ export function HeroSection({ settings = {} }: { settings?: Settings }) {
                 View my work <span aria-hidden>→</span>
               </Link>
               <span className="text-text-muted" aria-hidden>·</span>
-              <Link href="/cv" className="inline-flex items-center gap-1.5 text-text-secondary transition-colors hover:text-brand-primary">
+              <a
+                href={CV_PATH}
+                download={CV_FILENAME}
+                className="inline-flex items-center gap-1.5 text-text-secondary transition-colors hover:text-brand-primary"
+              >
                 Download CV <span aria-hidden>→</span>
-              </Link>
+              </a>
             </div>
 
             {/* ------------------------------------------------------  terminal card */}
