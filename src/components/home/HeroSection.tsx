@@ -1,10 +1,7 @@
-'use client'
-import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import Image from 'next/image'
-import { motion } from 'framer-motion'
-import { ArrowDown, Github, Linkedin, Twitter, Instagram, Send, Briefcase, GraduationCap } from 'lucide-react'
+import { Github, Linkedin, Twitter, Instagram, Send, Briefcase, GraduationCap, MapPin } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { SafeImage } from '@/components/shared/SafeImage'
 
 const iconMap: Record<string, any> = {
   github: Github, twitter: Twitter, linkedin: Linkedin, youtube: Send,
@@ -14,11 +11,14 @@ const iconMap: Record<string, any> = {
 // Hardcoded hero portrait (fallback when no profile photo is set in settings).
 const HERO_IMAGE = 'https://i.ibb.co/3YP4yps3/hamedai.jpg'
 
-const techBadges = [
-  { name: 'Next.js', icon: 'N', color: 'bg-white text-black', x: '10%', y: '15%', delay: 0.5 },
-  { name: 'Python', icon: '🐍', color: 'bg-yellow-500/20 text-yellow-400', x: '75%', y: '10%', delay: 0.7 },
-  { name: 'TypeScript', icon: 'TS', color: 'bg-violet-500/20 text-violet-400', x: '5%', y: '65%', delay: 0.9 },
-  { name: 'Tailwind CSS', icon: '🌊', color: 'bg-teal-500/20 text-teal-400', x: '80%', y: '60%', delay: 1.1 },
+// Rendered under the portrait on desktop instead of floating over the face.
+const techChips = ['Next.js', 'TypeScript', 'Python', 'Tailwind CSS']
+
+const terminalLines: { cmd: string; out: string; accent?: boolean }[] = [
+  { cmd: 'whoami', out: 'Hamed Hussein — Full Stack Developer & AI Engineer' },
+  { cmd: 'stack', out: 'TypeScript · Next.js · Node · Python · Postgres' },
+  { cmd: 'location', out: 'Kigali, Rwanda (UTC+2) · remote-friendly' },
+  { cmd: 'status', out: 'Available for work — replies within 24h', accent: true },
 ]
 
 interface Settings {
@@ -29,144 +29,176 @@ interface Settings {
   social_links?: Record<string, string>
 }
 
+/**
+ * Homepage hero.
+ *
+ * Server component: nothing here waits on JavaScript, so the name, role and
+ * portrait paint with the HTML. Motion is CSS only (`.rise`, caret blink) and
+ * is disabled by the global prefers-reduced-motion guard.
+ *
+ * Phone layout: the portrait is the first paint, with the name/role set small
+ * over a scrim at its base; everything else follows underneath. Desktop: text
+ * column on the left, portrait on the right, tech chips beneath the portrait
+ * (they used to float over the face), terminal card in the text column.
+ */
 export function HeroSection({ settings = {} }: { settings?: Settings }) {
-  const [mounted, setMounted] = useState(false)
-
-  useEffect(() => {
-    setMounted(true)
-  }, [])
-
   const socialLinks: Record<string, string> = settings.social_links || {}
-  const socialEntries = Object.entries(socialLinks).filter(([, url]) => url && typeof url === 'string' && url.trim()).slice(0, 5)
+  const socialEntries = Object.entries(socialLinks)
+    .filter(([, url]) => url && typeof url === 'string' && url.trim())
+    .slice(0, 5)
+
+  const name = settings.hero_name || 'Hamed Hussein'
+  const role = settings.hero_title || 'Full Stack Developer & AI Engineer'
 
   return (
-    <section className="relative min-h-screen flex items-center overflow-hidden pt-16">
-      <motion.div
-        animate={{ opacity: [0.15, 0.25, 0.15] }}
-        transition={{ duration: 8, repeat: Infinity, ease: 'easeInOut' }}
-        className="absolute inset-0 bg-[radial-gradient(circle_at_70%_50%,rgba(139,92,246,0.12),transparent_60%)]"
-      />
-      <div className="absolute inset-0" style={{ backgroundImage: 'radial-gradient(rgba(139,92,246,0.03) 1px, transparent 1px)', backgroundSize: '30px 30px' }} />
+    <section className="relative overflow-hidden">
+      {/* Faint grid + glow, no DOM cost beyond two divs */}
+      <div aria-hidden className="tech-grid pointer-events-none absolute inset-0 opacity-70" />
+      <div aria-hidden className="pointer-events-none absolute -right-24 -top-32 h-[26rem] w-[26rem] rounded-full bg-violet-500/20 blur-[110px]" />
+      <div aria-hidden className="pointer-events-none absolute -bottom-24 -left-20 h-[20rem] w-[20rem] rounded-full bg-fuchsia-500/10 blur-[100px]" />
 
-      <div className="container-wide relative z-10 grid md:grid-cols-2 gap-8 items-center">
-        <div>
-          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, ease: [0.25, 0.46, 0.45, 0.94] }}>
-            <motion.div
-              animate={{ boxShadow: ['0 0 15px rgba(34,197,94,0.1)', '0 0 25px rgba(34,197,94,0.2)', '0 0 15px rgba(34,197,94,0.1)'] }}
-              transition={{ duration: 3, repeat: Infinity }}
-              className="inline-flex items-center gap-2 rounded-full border border-green-500/30 bg-green-500/10 px-4 py-1.5 mb-6"
-            >
-              <span className="relative flex h-2 w-2"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-green-400 opacity-75" /><span className="relative inline-flex h-2 w-2 rounded-full bg-green-500" /></span>
-              <span className="text-sm text-green-400">Available for work</span>
-            </motion.div>
-          </motion.div>
-
-          <motion.h1 initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.1, ease: [0.25, 0.46, 0.45, 0.94] }} className="text-5xl sm:text-6xl lg:text-7xl font-bold mb-2 leading-tight">
-            Hi, I&apos;m
-          </motion.h1>
-          <motion.h1 initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.15, ease: [0.25, 0.46, 0.45, 0.94] }} className="text-5xl sm:text-6xl lg:text-7xl font-bold mb-4 leading-tight gradient-text">
-            {settings.hero_name || 'Hamed Hussein'}
-          </motion.h1>
-
-          <motion.p initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 0.2 }} className="text-lg text-text-secondary mb-1">
-            {settings.hero_title || 'Full Stack Developer & AI Engineer'}
-          </motion.p>
-          <motion.p initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 0.25 }} className="text-lg text-text-secondary mb-8">
-            {settings.hero_subtitle || 'Building scalable solutions that make an impact.'}
-          </motion.p>
-
-          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 0.3 }} className="flex flex-wrap items-center gap-4 mb-4">
-            <motion.div whileHover={{ scale: 1.04 }} whileTap={{ scale: 0.96 }}>
-              <Button size="lg" asChild className="gradient-bg text-white">
-                <Link href="/hire">Hire Me <Briefcase className="ml-2 h-4 w-4" /></Link>
-              </Button>
-            </motion.div>
-            <motion.div whileHover={{ scale: 1.04 }} whileTap={{ scale: 0.96 }}>
-              <Button size="lg" variant="outline" asChild>
-                <Link href="/register">Learn Free & Get Certified <GraduationCap className="ml-2 h-4 w-4" /></Link>
-              </Button>
-            </motion.div>
-          </motion.div>
-
-          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 0.35 }} className="flex flex-wrap items-center gap-x-4 gap-y-2 mb-8 text-sm">
-            <Link href="/projects" className="text-text-secondary hover:text-brand-primary transition-colors inline-flex items-center gap-1.5">
-              View My Work <span aria-hidden>→</span>
-            </Link>
-            <span className="text-text-muted">·</span>
-            <Link href="/cv" className="text-text-secondary hover:text-brand-primary transition-colors inline-flex items-center gap-1.5">
-              Download CV <span aria-hidden>→</span>
-            </Link>
-          </motion.div>
-
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.5, delay: 0.4 }}>
-            <p className="text-sm text-text-muted mb-3">Let&apos;s connect</p>
-            <div className="flex items-center gap-3">
-              {socialEntries.map(([key, url], i) => {
-                const Icon = iconMap[key] || Send
-                return (
-                  <motion.a
-                    key={key}
-                    href={url as string}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label={key.charAt(0).toUpperCase() + key.slice(1)}
-                    initial={{ opacity: 0, scale: 0 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    transition={{ delay: 0.5 + i * 0.08, type: 'spring', stiffness: 300, damping: 15 }}
-                    whileHover={{ scale: 1.15, y: -3 }}
-                    whileTap={{ scale: 0.9 }}
-                    className="flex items-center justify-center h-10 w-10 rounded-full bg-white/5 text-text-secondary hover:bg-violet-500/20 hover:text-violet-400 transition-all duration-200 shadow-md shadow-transparent hover:"
-                  >
-                    <Icon className="h-4 w-4" />
-                  </motion.a>
-                )
-              })}
+      <div className="container-wide relative">
+        <div className="relative grid gap-7 pb-14 pt-5 md:grid-cols-[1.04fr_0.96fr] md:items-center md:gap-14 md:pb-24 md:pt-12">
+          {/* ----------------------------------------------------------------  portrait */}
+          <div className="rise relative col-start-1 row-start-1 md:col-start-2 md:row-start-1 md:row-span-2 md:self-center">
+            <div className="relative overflow-hidden rounded-[1.6rem] border border-border-primary bg-surface-tertiary shadow-glow md:rounded-[2rem]">
+              <SafeImage
+                src={settings.profile_photo || HERO_IMAGE}
+                alt={`${name} — ${role}`}
+                priority
+                sizes="(max-width: 768px) 100vw, 46vw"
+                className="aspect-[4/5] w-full md:aspect-[4/5]"
+                imageClassName="object-cover object-top"
+                fallbackText={name
+                  .split(' ')
+                  .map(part => part[0])
+                  .join('')
+                  .slice(0, 2)}
+              />
+              {/* Legibility scrim for the overlaid caption (phone only) */}
+              <div aria-hidden className="hero-scrim pointer-events-none absolute inset-x-0 bottom-0 h-2/3 md:hidden" />
             </div>
-          </motion.div>
-        </div>
 
-        <div className="relative flex justify-center items-center">
-          <motion.div initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.8, delay: 0.2, ease: [0.25, 0.46, 0.45, 0.94] }} className="relative">
-            <motion.div
-              animate={{ rotate: 360 }}
-              transition={{ duration: 30, repeat: Infinity, ease: 'linear' }}
-              className="absolute inset-0 bg-gradient-to-br from-violet-500/30 via-teal-500/20 to-violet-600/30 rounded-full blur-3xl scale-75 opacity-60"
-            />
-            <motion.div
-              animate={{ scale: [1, 1.02, 1] }}
-              transition={{ duration: 4, repeat: Infinity, ease: 'easeInOut' }}
-              className="relative w-60 h-60 sm:w-80 sm:h-80 lg:w-96 lg:h-96 rounded-full bg-gradient-to-br from-surface-card via-surface-tertiary to-surface-secondary glow-border overflow-hidden flex items-center justify-center shadow-md"
-            >
-              <Image src={settings.profile_photo || HERO_IMAGE} alt={settings.hero_name || 'Hamed Hussein'} fill sizes="(max-width: 640px) 240px, (max-width: 1024px) 320px, 384px" className="object-cover" unoptimized priority />
-            </motion.div>
+            {/* Tech chips: beneath the portrait, never on the face */}
+            <div className="mt-4 hidden flex-wrap items-center justify-center gap-2 md:flex">
+              {techChips.map(chip => (
+                <span
+                  key={chip}
+                  className="rounded-full border border-border-primary bg-surface-card px-3 py-1 text-xs font-medium text-text-secondary"
+                >
+                  {chip}
+                </span>
+              ))}
+            </div>
+          </div>
 
-            {mounted && techBadges.map((badge, i) => (
-              <motion.div key={badge.name} initial={{ opacity: 0, scale: 0 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.5, delay: badge.delay, type: 'spring', stiffness: 300 }} className="absolute" style={{ left: badge.x, top: badge.y }}>
-                <div className="animate-float" style={{ animationDelay: `${i * 0.5}s` }}>
-                  <motion.div
-                    whileHover={{ scale: 1.1, y: -3 }}
-                    className="flex items-center gap-2 px-3.5 py-2 rounded-full glass glow-border shadow-lg cursor-default"
-                  >
-                    <span className={`h-7 w-7 rounded-lg ${badge.color} flex items-center justify-center text-xs font-bold`}>{badge.icon}</span>
-                    <span className="text-sm font-medium text-text-primary whitespace-nowrap">{badge.name}</span>
-                  </motion.div>
+          {/* -------------------------------------------------  name block (over the photo on phones) */}
+          <div className="z-20 col-start-1 row-start-1 self-end p-5 md:col-start-1 md:row-start-1 md:self-end md:p-0">
+            <div className="rise flex flex-col items-start gap-2">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/30 bg-emerald-500/15 px-2.5 py-1 text-[10px] font-medium uppercase tracking-wider text-emerald-300 backdrop-blur-sm md:text-[11px]">
+                <span className="relative flex h-1.5 w-1.5">
+                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
+                  <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-400" />
+                </span>
+                Available for work
+              </span>
+
+              <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-white/70 md:text-sm md:normal-case md:tracking-normal md:text-text-muted">
+                Hi, I&apos;m
+              </p>
+
+              <h1 className="text-[1.7rem] font-bold leading-[1.1] text-white md:text-5xl md:leading-tight md:text-text-primary lg:text-6xl">
+                {name}
+              </h1>
+
+              <p className="text-[0.95rem] font-medium text-white/85 md:text-lg md:text-text-secondary">
+                {role}
+              </p>
+            </div>
+          </div>
+
+          {/* -------------------------------------------------------------  actions */}
+          <div className="rise rise-2 col-start-1 row-start-2 md:col-start-1 md:row-start-2 md:self-start">
+            <p className="mb-5 max-w-md text-sm text-text-secondary md:mt-4 md:text-base">
+              {settings.hero_subtitle || 'Building scalable solutions that make an impact.'}
+            </p>
+
+            <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
+              <Button size="lg" asChild className="gradient-bg w-full text-white sm:w-auto">
+                <Link href="/hire">
+                  <Briefcase className="mr-2 h-4 w-4" /> Hire Me
+                </Link>
+              </Button>
+              <Button size="lg" variant="outline" asChild className="w-full sm:w-auto">
+                <Link href="/register">
+                  <GraduationCap className="mr-2 h-4 w-4" /> Learn free &amp; get certified
+                </Link>
+              </Button>
+            </div>
+
+            <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
+              <Link href="/projects" className="inline-flex items-center gap-1.5 text-text-secondary transition-colors hover:text-brand-primary">
+                View my work <span aria-hidden>→</span>
+              </Link>
+              <span className="text-text-muted" aria-hidden>·</span>
+              <Link href="/cv" className="inline-flex items-center gap-1.5 text-text-secondary transition-colors hover:text-brand-primary">
+                Download CV <span aria-hidden>→</span>
+              </Link>
+            </div>
+
+            {/* ------------------------------------------------------  terminal card */}
+            <div className="terminal mt-7 rounded-xl p-3.5 md:mt-8 md:p-4">
+              <div className="mb-2.5 flex items-center gap-1.5">
+                <span className="h-2 w-2 rounded-full bg-red-400/70" />
+                <span className="h-2 w-2 rounded-full bg-amber-400/70" />
+                <span className="h-2 w-2 rounded-full bg-emerald-400/70" />
+                <span className="ml-2 font-mono text-[10px] text-white/40">hamed@kigali — zsh</span>
+              </div>
+              <div className="space-y-1.5 font-mono text-[11px] leading-relaxed md:text-xs">
+                {terminalLines.map(line => (
+                  <div key={line.cmd}>
+                    <p className="text-white/45">
+                      <span className="text-fuchsia-400">~/hamed</span> <span className="text-violet-300">$</span> {line.cmd}
+                    </p>
+                    <p className={line.accent ? 'text-emerald-300' : 'text-white/80'}>{line.out}</p>
+                  </div>
+                ))}
+                <p className="text-white/45">
+                  <span className="text-fuchsia-400">~/hamed</span> <span className="text-violet-300">$</span>{' '}
+                  <span className="terminal-caret inline-block h-3 w-1.5 translate-y-0.5 bg-violet-300 align-middle" aria-hidden />
+                </p>
+              </div>
+            </div>
+
+            {socialEntries.length > 0 && (
+              <div className="mt-6">
+                <p className="mb-2.5 text-xs uppercase tracking-wider text-text-muted">Let&apos;s connect</p>
+                <div className="flex items-center gap-2.5">
+                  {socialEntries.map(([key, url]) => {
+                    const Icon = iconMap[key] || Send
+                    return (
+                      <a
+                        key={key}
+                        href={url as string}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label={key.charAt(0).toUpperCase() + key.slice(1)}
+                        className="flex h-10 w-10 items-center justify-center rounded-full border border-border-primary bg-surface-card text-text-secondary transition-colors hover:border-violet-400/40 hover:text-violet-400"
+                      >
+                        <Icon className="h-4 w-4" />
+                      </a>
+                    )
+                  })}
                 </div>
-              </motion.div>
-            ))}
-          </motion.div>
+              </div>
+            )}
+
+            <p className="mt-6 inline-flex items-center gap-1.5 text-xs text-text-muted">
+              <MapPin className="h-3.5 w-3.5" /> Kigali, Rwanda · UTC+2
+            </p>
+          </div>
         </div>
       </div>
-
-      <motion.div
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ delay: 1.2 }}
-        className="absolute bottom-8 left-1/2 -translate-x-1/2"
-      >
-        <motion.div animate={{ y: [0, 8, 0] }} transition={{ duration: 2, repeat: Infinity, ease: 'easeInOut' }}>
-          <ArrowDown className="h-5 w-5 text-text-muted" />
-        </motion.div>
-      </motion.div>
     </section>
   )
 }
