@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
+import { MapCard, MapExternalLink } from '@/components/shared/MapCard'
 import { motion } from 'framer-motion'
 import { MapPin } from 'lucide-react'
 import { useAuth } from '@/lib/hooks/useAuth'
@@ -192,25 +193,8 @@ export function Footer() {
                 <p className="text-xs text-text-muted">UTC +2</p>
               </div>
             </div>
-            <a
-              href="https://www.openstreetmap.org/?mlat=-1.9417&mlon=30.1134#map=15/-1.9417/30.1134"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="block"
-              aria-label="Open Remera, Kigali in OpenStreetMap"
-            >
-              <div className="h-32 w-full rounded-lg overflow-hidden border border-border-primary bg-surface-card">
-                <iframe
-                  title="Remera, Kigali — map"
-                  src="https://www.openstreetmap.org/export/embed.html?bbox=30.0984%2C-1.9567%2C30.1284%2C-1.9267&layer=mapnik&marker=-1.9417%2C30.1134"
-                  className="h-full w-full border-0 pointer-events-none"
-                  loading="lazy"
-                />
-              </div>
-              <span className="mt-1.5 inline-block text-[11px] text-text-muted hover:text-brand-primary transition-colors">
-                Open in OpenStreetMap ↗
-              </span>
-            </a>
+            <MapCard label={settings.location || 'Remera, Kigali'} />
+            <MapExternalLink>Open in OpenStreetMap ↗</MapExternalLink>
           </div>
         </div>
 

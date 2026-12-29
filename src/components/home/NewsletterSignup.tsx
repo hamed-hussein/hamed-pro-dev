@@ -1,10 +1,14 @@
 'use client'
 import { useState } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
 import { Send, Mail, CheckCircle } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 
+/**
+ * Newsletter form. The request is unchanged (POST /api/newsletter with
+ * `{ email }`); only the presentation moved off framer-motion, and the
+ * error state now offers an explicit retry instead of a bare message.
+ */
 export function NewsletterSignup() {
   const [email, setEmail] = useState('')
   const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle')
@@ -19,61 +23,65 @@ export function NewsletterSignup() {
   }
 
   return (
-    <section className="section-padding border-t border-dark-500">
+    <section className="section-padding border-t border-border-primary">
       <div className="container-wide">
-        <motion.div initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} className="grid md:grid-cols-2 gap-8 items-center">
+        <div className="grid items-center gap-6 md:grid-cols-2 md:gap-10">
           <div>
-            <motion.div
-              animate={{ y: [0, -3, 0] }}
-              transition={{ duration: 3, repeat: Infinity, ease: 'easeInOut' }}
-              className="inline-flex items-center justify-center h-12 w-12 rounded-xl bg-violet-500/10 text-violet-500 mb-4"
-            >
-              <Mail className="h-6 w-6" />
-            </motion.div>
-            <h2 className="text-2xl font-bold mb-2">Stay Updated</h2>
-            <p className="text-text-secondary">Get the latest posts, courses, and opportunities delivered to your inbox. No spam, ever.</p>
+            <div className="mb-3.5 inline-flex h-11 w-11 items-center justify-center rounded-xl bg-violet-500/10 text-violet-500">
+              <Mail className="h-5 w-5" />
+            </div>
+            <h2 className="mb-1.5 text-xl font-bold md:text-2xl">Stay updated</h2>
+            <p className="text-sm text-text-secondary md:text-base">
+              Get the latest posts, courses, and opportunities delivered to your inbox. No spam, ever.
+            </p>
           </div>
+
           <div>
-            <AnimatePresence mode="wait">
-              {status === 'success' ? (
-                <motion.div
-                  key="success"
-                  initial={{ opacity: 0, scale: 0.9 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  className="flex items-center gap-2 text-green-400 text-center md:text-left"
+            {status === 'success' ? (
+              <div className="flex items-center gap-2 rounded-xl border border-emerald-500/25 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-400">
+                <CheckCircle className="h-4 w-4 shrink-0" />
+                Thanks for subscribing! Check your inbox.
+              </div>
+            ) : (
+              <form onSubmit={handleSubmit} className="flex flex-col gap-2 sm:flex-row">
+                <label htmlFor="newsletter-email" className="sr-only">
+                  Email address
+                </label>
+                <Input
+                  id="newsletter-email"
+                  name="email"
+                  type="email"
+                  placeholder="Enter your email"
+                  value={email}
+                  onChange={e => setEmail(e.target.value)}
+                  required
+                  className="flex-1"
+                />
+                <Button
+                  type="submit"
+                  disabled={status === 'loading'}
+                  className="gradient-bg whitespace-nowrap text-white"
                 >
-                  <CheckCircle className="h-5 w-5" />
-                  Thanks for subscribing! Check your inbox.
-                </motion.div>
-              ) : (
-                <motion.form
-                  key="form"
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  onSubmit={handleSubmit}
-                  className="flex flex-col sm:flex-row gap-0"
+                  <Send className="mr-2 h-4 w-4" />
+                  {status === 'loading' ? 'Subscribing…' : 'Subscribe'}
+                </Button>
+              </form>
+            )}
+
+            {status === 'error' && (
+              <p className="mt-2 flex items-center gap-2 text-sm text-red-400">
+                Something went wrong.
+                <button
+                  type="button"
+                  onClick={() => setStatus('idle')}
+                  className="underline underline-offset-2 hover:text-red-300"
                 >
-                  <Input
-                    id="newsletter-email"
-                    name="email"
-                    type="email"
-                    placeholder="Enter your email"
-                    value={email}
-                    onChange={e => setEmail(e.target.value)}
-                    required
-                    className="flex-1 rounded-r-none border-r-0 focus-visible:ring-0 focus-visible:ring-offset-0"
-                  />
-                  <motion.div whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}>
-                    <Button type="submit" disabled={status === 'loading'} className="rounded-l-none gradient-bg text-white whitespace-nowrap hover:shadow-sm hover: transition-all duration-300">
-                      <Send className="h-4 w-4 mr-2" /> {status === 'loading' ? 'Subscribing...' : 'Subscribe'}
-                    </Button>
-                  </motion.div>
-                </motion.form>
-              )}
-            </AnimatePresence>
-            {status === 'error' && <p className="text-red-400 text-sm mt-2">Something went wrong. Try again.</p>}
+                  Try again
+                </button>
+              </p>
+            )}
           </div>
-        </motion.div>
+        </div>
       </div>
     </section>
   )

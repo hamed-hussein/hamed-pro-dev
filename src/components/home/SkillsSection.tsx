@@ -1,8 +1,8 @@
-'use client'
-import { motion } from 'framer-motion'
 import { Card, CardContent } from '@/components/ui/card'
-import { TechIcon, techBrandColor, techIsDark } from '@/components/shared/TechIcon'
+import { TechIcon } from '@/components/shared/TechIcon'
+import { techBrandColor, techIsDark } from '@/components/shared/tech-brand'
 import { SectionHeading } from '@/components/shared/SectionHeading'
+import { cn } from '@/lib/utils/cn'
 
 interface Skill {
   id: string
@@ -12,10 +12,31 @@ interface Skill {
   color?: string
 }
 
+/**
+ * Bento grid of skills by category.
+ *
+ * Two fixes from the old version:
+ *  - the same skill tagged in two categories used to be rendered twice; the
+ *    first category wins here (presentation only — the rows are untouched),
+ *  - names were `truncate`d inside a 5-column desktop grid, which clipped
+ *    "React Native" and friends on a phone. They now wrap instead.
+ */
 export function SkillsSection({ skills = [] }: { skills?: Skill[] }) {
   if (skills.length === 0) return null
 
-  const categories = Array.from(new Set(skills.map(s => s.category || 'Other')))
+  const seen = new Set<string>()
+  const unique = skills.filter(skill => {
+    const key = (skill.name || '').trim().toLowerCase()
+    if (!key || seen.has(key)) return false
+    seen.add(key)
+    return true
+  })
+
+  const categories = Array.from(new Set(unique.map(s => s.category || 'Other'))).sort(
+    (a, b) =>
+      unique.filter(s => (s.category || 'Other') === b).length -
+      unique.filter(s => (s.category || 'Other') === a).length
+  )
 
   return (
     <section className="section-padding">
@@ -27,48 +48,58 @@ export function SkillsSection({ skills = [] }: { skills?: Skill[] }) {
           description="Technologies I work with daily — from frontend to AI/ML and the cloud."
         />
 
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
-          {categories.map((cat, i) => {
-            const items = skills.filter(s => (s.category || 'Other') === cat)
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-4 md:gap-5">
+          {categories.map(cat => {
+            const items = unique.filter(s => (s.category || 'Other') === cat)
             return (
-              <motion.div
+              <Card
                 key={cat}
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ delay: i * 0.06, duration: 0.5, ease: [0.25, 0.46, 0.45, 0.94] }}
-                whileHover={{ y: -4 }}
+                className={cn(
+                  'h-full border-border-primary transition-colors duration-300 hover:border-violet-400/30',
+                  items.length >= 5 ? 'md:col-span-2' : 'md:col-span-1'
+                )}
               >
-                <Card className="h-full card-hover overflow-hidden">
-                  <CardContent className="p-5">
-                    <h3 className="text-xs font-bold uppercase tracking-wider text-text-muted mb-4">{cat}</h3>
-                    <div className="space-y-3">
-                      {items.map(skill => {
-                        const brand = techBrandColor(skill.name)
-                        const dark = techIsDark(skill.name)
-                        const chipBg = dark ? '#e2e8f0' : `${brand}1a`
-                        const chipBorder = dark ? 'rgba(15,23,42,0.1)' : `${brand}40`
-                        return (
-                          <div key={skill.id} className="flex items-center gap-3">
-                            <span
-                              className="inline-flex h-9 w-9 items-center justify-center rounded-xl border shrink-0"
-                              style={{ backgroundColor: chipBg, borderColor: chipBorder }}
-                            >
-                              <TechIcon name={skill.name} size={18} />
+                <CardContent className="p-4 md:p-5">
+                  <div className="mb-3.5 flex items-center justify-between">
+                    <h3 className="text-[11px] font-bold uppercase tracking-[0.14em] text-text-muted">
+                      {cat}
+                    </h3>
+                    <span className="text-[10px] font-medium text-text-muted/70">{items.length}</span>
+                  </div>
+
+                  <div className={cn('grid gap-2.5', items.length >= 5 && 'sm:grid-cols-2')}>
+                    {items.map(skill => {
+                      const brand = techBrandColor(skill.name)
+                      const dark = techIsDark(skill.name)
+                      const chipBg = dark ? 'rgba(226, 232, 240, 0.92)' : `${brand}1a`
+                      const chipBorder = dark ? 'rgba(15, 23, 42, 0.1)' : `${brand}40`
+                      const level = Math.max(0, Math.min(100, skill.proficiency || 0))
+
+                      return (
+                        <div key={skill.id} className="flex items-center gap-2.5">
+                          <span
+                            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border"
+                            style={{ backgroundColor: chipBg, borderColor: chipBorder }}
+                          >
+                            <TechIcon name={skill.name} size={16} />
+                          </span>
+                          <div className="min-w-0 flex-1">
+                            <span className="block break-words text-[13px] leading-snug text-text-primary">
+                              {skill.name}
                             </span>
-                            <div className="min-w-0 flex-1">
-                              <span className="block truncate text-sm text-text-primary">{skill.name}</span>
-                              <div className="mt-1 h-1 rounded-full bg-surface-tertiary overflow-hidden">
-                                <div className="h-full rounded-full" style={{ width: `${skill.proficiency || 0}%`, background: brand }} />
-                              </div>
+                            <div className="mt-1 h-1 overflow-hidden rounded-full bg-surface-tertiary">
+                              <div
+                                className="h-full rounded-full"
+                                style={{ width: `${level}%`, background: brand }}
+                              />
                             </div>
                           </div>
-                        )
-                      })}
-                    </div>
-                  </CardContent>
-                </Card>
-              </motion.div>
+                        </div>
+                      )
+                    })}
+                  </div>
+                </CardContent>
+              </Card>
             )
           })}
         </div>

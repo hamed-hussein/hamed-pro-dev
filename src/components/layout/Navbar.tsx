@@ -3,10 +3,9 @@
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { Menu, Moon, Sun, Search } from 'lucide-react'
+import { Moon, Sun, Search } from 'lucide-react'
 import { useTheme } from 'next-themes'
 import { Button } from '@/components/ui/button'
-import { MobileNav } from './MobileNav'
 import { UserMenu } from './UserMenu'
 import { useAuth } from '@/lib/hooks/useAuth'
 import { cn } from '@/lib/utils/cn'
@@ -29,7 +28,6 @@ const studentLinks = [
 ]
 
 export function Navbar() {
-  const [mobileOpen, setMobileOpen] = useState(false)
   const [mounted, setMounted] = useState(false)
   const pathname = usePathname()
   const { theme, setTheme } = useTheme()
@@ -101,20 +99,10 @@ export function Navbar() {
                   </Button>
                 </>
               )}
-
-              <Button
-                variant="ghost"
-                size="icon"
-                className="md:hidden"
-                onClick={() => setMobileOpen(true)}
-              >
-                <Menu className="h-5 w-5" />
-              </Button>
             </div>
           </div>
         </div>
       </header>
-      <MobileNav open={mobileOpen} onClose={() => setMobileOpen(false)} />
     </>
   )
 }
