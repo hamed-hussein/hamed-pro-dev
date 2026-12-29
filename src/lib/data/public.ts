@@ -125,6 +125,46 @@ export const getPublicCoursesList = unstable_cache(
   { revalidate: 60, tags: ['courses'] },
 )
 
+/**
+ * Single published course by slug, plus its published lessons.
+ *
+ * Used by the course and lesson pages so the content is in the server-rendered
+ * HTML instead of arriving after a client-side fetch (which left the page on a
+ * spinner until JavaScript ran — very visible on a slow connection).
+ *
+ * Same published-only rules as the API: drafts never reach anonymous visitors.
+ */
+export const getPublicCourseBySlug = unstable_cache(
+  async (slug: string) => {
+    if (!slug) return null
+    const rows = await getDocuments('courses', {
+      filters: [
+        { field: 'slug', operator: 'eq', value: slug },
+        { field: 'is_published', operator: 'eq', value: true },
+      ],
+      limit: 1,
+    }).catch(() => [] as any[])
+    return (rows[0] ?? null) as Record<string, any> | null
+  },
+  ['public-course-by-slug'],
+  { revalidate: 60, tags: ['courses'] },
+)
+
+export const getPublishedLessonsByCourse = unstable_cache(
+  async (courseId: string) => {
+    if (!courseId) return []
+    return getDocuments('lessons', {
+      filters: [
+        { field: 'course_id', operator: 'eq', value: courseId },
+        { field: 'is_published', operator: 'eq', value: true },
+      ],
+      orderBy: { field: 'order_index', direction: 'asc' },
+    }).catch(() => [] as any[])
+  },
+  ['public-lessons-by-course'],
+  { revalidate: 60, tags: ['lessons'] },
+)
+
 export function serviceClient() {
   return createServiceClient()
 }
