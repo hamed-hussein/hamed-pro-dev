@@ -54,6 +54,28 @@ Duplicate **certificates**. `0002` keeps the earliest row per `(user_id, course_
 the unique index can be created. No other rows are deleted, no table or column is
 dropped, and existing values are never rewritten.
 
+### If your database predates the baseline
+
+A project that was provisioned from the old loose SQL files (the ones now in
+`docs/db-history/`) has every table but **no `schema_migrations` table** — that table is
+created by `0001_baseline.sql`. Pasting a *subset* of the migrations (say, only
+`0002`–`0004`) therefore fails on its last line with:
+
+```
+ERROR: 42P01: relation "schema_migrations" does not exist
+```
+
+Nothing is applied when that happens: the SQL Editor runs the whole pasted script in one
+transaction, so it rolls back cleanly. The fix is not to patch the snippet — **paste
+`supabase/apply-all.sql`**. It creates `schema_migrations` first (the "ensure columns"
+pass and the baseline are both `IF NOT EXISTS`), then applies every migration. Use the
+full file, not a hand-picked subset, when any of the following is unknown:
+
+- whether `schema_migrations` exists,
+- whether `enrollments`, `lesson_progress` and `certificates` exist (the learning flow
+  needs all three),
+- whether the database has every column the current code reads.
+
 ### Don't want to paste 80 KB?
 
 Use the Supabase CLI instead — same files, applied in order:
@@ -155,7 +177,10 @@ If step 3 or 6 fails with a database error, the SQL from section 1 was not appli
 
 | Symptom | Cause |
 |---|---|
+| `relation "schema_migrations" does not exist` | You pasted only part of the migrations into a database provisioned from the old loose SQL files. Run `apply-all.sql` (see *If your database predates the baseline*). Nothing was applied — the failed run rolled back. |
 | `column "search_vector" does not exist` | `0003` not applied — run `apply-all.sql`. |
+| `relation "enrollments" / "lesson_progress" does not exist` | Learning-flow tables missing; only the baseline creates them — run `apply-all.sql`. |
+| `function uuid_generate_v4() does not exist` | The `uuid-ossp` extension is missing (`0001` enables it, and Supabase enables it by default) — run `apply-all.sql`. |
 | `duplicate key value violates unique constraint "uq_certificates_user_course"` | Expected on a repeat completion; the API catches it and returns the existing certificate. If it surfaces as a 500, the certificate query is not filtering by `user_id`. |
 | `Digest is not configured` (503) | `CRON_SECRET` missing in Vercel. |
 | Certificates download but no email arrives | `RESEND_API_KEY` missing/invalid, or the sender domain is not verified in Resend. |

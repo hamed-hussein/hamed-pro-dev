@@ -166,7 +166,10 @@ console.log('\n========== EXISTING (OLDER) DATABASE ==========')
     ALTER TABLE lessons DROP COLUMN video_url CASCADE;
     ALTER TABLE certificates DROP COLUMN is_verified CASCADE;
     DROP TABLE course_reviews;
-    DELETE FROM schema_migrations;
+    -- A database provisioned from the old loose SQL files never had this table:
+    -- pasting only 0002-0004 into it fails with 'relation "schema_migrations"
+    -- does not exist'. The bundle must cope with it being absent.
+    DROP TABLE schema_migrations;
   `)
 
   let applied = true
@@ -192,6 +195,14 @@ console.log('\n========== EXISTING (OLDER) DATABASE ==========')
     check('existing profile row preserved', profile === 1, String(profile))
     const uq = (await db.query(`SELECT count(*)::int AS n FROM pg_indexes WHERE indexname = 'uq_certificates_user_course'`)).rows[0].n
     check('unique certificate index created', uq === 1, String(uq))
+
+    const migTable = (await db.query(
+      `SELECT count(*)::int AS n FROM information_schema.tables
+       WHERE table_schema = 'public' AND table_name = 'schema_migrations'`
+    )).rows[0].n
+    check('schema_migrations re-created when absent', migTable === 1, String(migTable))
+    const migRows = (await db.query('SELECT count(*)::int AS n FROM schema_migrations')).rows[0].n
+    check('migrations recorded after re-apply', migRows >= 4, String(migRows))
   }
   await db.close()
 }
