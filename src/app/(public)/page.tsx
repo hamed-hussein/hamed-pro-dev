@@ -27,7 +27,7 @@ export default async function HomePage() {
   return (
     <>
       <HeroSection settings={settings} />
-      <StatsBar stats={stats} />
+      <StatsBar stats={stats} settings={settings} />
       <FeaturedProjects projects={projects} />
       <SkillsSection skills={skills} />
       <Testimonials testimonials={testimonials} />

@@ -90,8 +90,17 @@ export default async function ProjectsPage({
         {projects.length > 0 ? (
           <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
             {projects.map((p, i) => (
-              <Link key={p.id} href={`/projects/${p.slug}`} className="block h-full">
-                <Card className="h-full card-hover group overflow-hidden">
+              <div key={p.id} className="h-full">
+                <Card className="relative h-full card-hover group overflow-hidden">
+                  {/* Overlay link instead of wrapping the card in one: the
+                      Previous markup nested the Live Demo / GitHub anchors
+                      inside this link, which is invalid HTML and made the two
+                      small links unreliable. */}
+                  <Link
+                    href={`/projects/${p.slug}`}
+                    className="absolute inset-0 z-10 rounded-xl"
+                    aria-label={`View ${p.title}`}
+                  />
                   <div className={cn('h-48 rounded-t-xl bg-gradient-to-br relative', gradients[i % gradients.length])}>
                     {p.image_url ? (
                       <Image src={p.image_url} alt={`${p.title} project screenshot`} fill sizes="(max-width:768px) 100vw, 33vw" className="object-cover" unoptimized />
@@ -110,14 +119,14 @@ export default async function ProjectsPage({
                     <div className="flex flex-wrap gap-1.5 mb-5">
                       {(p.tech_stack || []).slice(0, 4).map((t: string) => <Badge key={t} className="text-xs bg-brand-primary/10 text-brand-primary border-brand-primary/20">{t}</Badge>)}
                     </div>
-                    <div className="flex items-center gap-4 pt-4 border-t border-border-primary">
+                    <div className="relative z-20 flex items-center gap-4 pt-4 border-t border-border-primary">
                       {p.demo_url && <a href={p.demo_url} target="_blank" rel="noreferrer" className="flex items-center gap-1.5 text-sm text-text-secondary hover:text-brand-primary transition-colors"><ExternalLink className="h-3.5 w-3.5" /> Live Demo</a>}
                       {p.github_url && <a href={p.github_url} target="_blank" rel="noreferrer" className="flex items-center gap-1.5 text-sm text-text-secondary hover:text-brand-primary transition-colors"><Github className="h-3.5 w-3.5" /> GitHub</a>}
                       <ArrowRight className="h-4 w-4 text-text-muted ml-auto group-hover:text-brand-primary group-hover:translate-x-1 transition-all" />
                     </div>
                   </CardContent>
                 </Card>
-              </Link>
+              </div>
             ))}
           </div>
         ) : (

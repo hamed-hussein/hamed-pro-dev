@@ -3,6 +3,7 @@ import { useState, useEffect } from 'react'
 import { Download, Loader2 } from 'lucide-react'
 import { MetadataInjector } from '@/components/shared/MetadataInjector'
 import { Breadcrumbs } from '@/components/shared/Breadcrumbs'
+import { CV_PATH, CV_FILENAME } from '@/lib/cv'
 
 export default function CVPage() {
   const [resumeUrl, setResumeUrl] = useState('')
@@ -25,19 +26,19 @@ export default function CVPage() {
         <p className="text-brand-primary text-lg mb-1">Fullstack & AI/ML Engineer</p>
         <p className="text-text-secondary mb-6">Kigali, Rwanda • hello@hamedpro.rw • github.com/hamedProDev</p>
 
-        {loaded ? (
-          resumeUrl ? (
-            <a href={resumeUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 px-7 py-3.5 bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white rounded-xl font-medium mb-8 transition-transform hover:scale-[1.02]">
-              <Download className="h-4 w-4" /> Download Resume (PDF)
+        <a
+          href={CV_PATH}
+          download={CV_FILENAME}
+          className="inline-flex items-center gap-2 px-7 py-3.5 bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white rounded-xl font-medium mb-8 transition-transform hover:scale-[1.02]"
+        >
+          <Download className="h-4 w-4" /> Download Resume (PDF)
+        </a>
+        {loaded && resumeUrl && (
+          <p className="text-xs text-text-muted mb-8 -mt-6">
+            Also available on file:{' '}
+            <a href={resumeUrl} target="_blank" rel="noopener noreferrer" className="underline hover:text-brand-primary">
+              external copy
             </a>
-          ) : (
-            <a href="/api/cv/pdf" className="inline-flex items-center gap-2 px-7 py-3.5 bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white rounded-xl font-medium mb-8 transition-transform hover:scale-[1.02]">
-              <Download className="h-4 w-4" /> Download Resume (PDF)
-            </a>
-          )
-        ) : (
-          <p className="text-sm text-text-muted mb-8 inline-flex items-center gap-2">
-            <Loader2 className="h-4 w-4 animate-spin" /> Loading…
           </p>
         )}
 

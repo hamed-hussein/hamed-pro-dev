@@ -31,7 +31,7 @@ export function MobileTabBar() {
     <>
       <nav
         aria-label="Primary"
-        className="fixed inset-x-0 bottom-0 z-40 border-t border-border-primary bg-surface-primary/95 backdrop-blur-xl safe-bottom md:hidden"
+        className="nav-surface fixed inset-x-0 bottom-0 z-40 border-t border-border-primary backdrop-blur-xl safe-bottom md:hidden"
       >
         <div className="grid grid-cols-4">
           {tabs.map(({ href, label, Icon }) => {

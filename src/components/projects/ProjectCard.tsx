@@ -42,8 +42,14 @@ export function ProjectCard({ title, slug, description, techStack, status, demoU
   const defaultGradient = 'bg-gradient-to-br from-surface-card to-surface-secondary'
   const statusKey = (status || '').toLowerCase()
   return (
-    <Link href={`/projects/${slug}`}>
-      <Card className="h-full card-hover group overflow-hidden">
+    <Card className="relative h-full card-hover group overflow-hidden">
+      {/* Whole-card link as an overlay: keeps the card clickable without
+          nesting <a> inside <a> around the Demo/Code buttons. */}
+      <Link
+        href={`/projects/${slug}`}
+        className="absolute inset-0 z-10 rounded-xl"
+        aria-label={`View ${title}`}
+      />
         <div className={cn(
           'h-48 rounded-t-xl overflow-hidden relative',
           imageUrl ? '' : (gradientClass || defaultGradient)
@@ -67,7 +73,7 @@ export function ProjectCard({ title, slug, description, techStack, status, demoU
           <h3 className="text-lg font-semibold mb-2 group-hover:text-brand-primary transition-colors">{title}</h3>
           <p className="text-sm text-text-secondary mb-4 line-clamp-2">{description}</p>
           <div className="flex flex-wrap gap-1.5 mb-4">{techStack.slice(0, 4).map(t => <Badge key={t} variant="secondary" className="text-xs bg-brand-primary/10 text-brand-primary border-brand-primary/30">{t}</Badge>)}</div>
-          <div className="flex gap-2" onClick={e => e.preventDefault()}>
+          <div className="relative z-20 flex gap-2">
             {demoUrl && (
               <Button size="sm" asChild className="gradient-bg text-white">
                 <a href={demoUrl} target="_blank" rel="noopener noreferrer"><ExternalLink className="h-3 w-3 mr-1" />Demo</a>
@@ -79,8 +85,7 @@ export function ProjectCard({ title, slug, description, techStack, status, demoU
               </Button>
             )}
           </div>
-        </CardContent>
-      </Card>
-    </Link>
+      </CardContent>
+    </Card>
   )
 }

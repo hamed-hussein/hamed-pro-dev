@@ -3,6 +3,7 @@
 import Image from 'next/image'
 import { motion } from 'framer-motion'
 import { ExternalLink, Download, Trophy, Award, Star, Milestone, BookOpen, FileText } from 'lucide-react'
+import { CV_PATH, CV_FILENAME } from '@/lib/cv'
 import { FadeIn, ScaleIn } from '@/components/shared/Animations'
 
 interface Achievement {
@@ -170,15 +171,16 @@ export function AchievementsView({ achievements, resumeUrl }: { achievements: Ac
               </div>
               <h2 className="text-2xl font-bold text-text-primary mb-3">Resume / CV</h2>
               <p className="text-text-secondary mb-6 max-w-md mx-auto">Download my complete resume with detailed experience, education, and skills.</p>
-              {resumeUrl ? (
-                <a href={resumeUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 px-7 py-3.5 bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white rounded-xl font-medium transition-all">
-                  <Download className="h-4 w-4" /> Download Resume
-                </a>
-              ) : (
-                <span className="inline-flex items-center gap-2 px-7 py-3.5 rounded-xl border border-border-primary text-text-muted text-sm">
-                  Resume coming soon
-                </span>
-              )}
+              {/* The shipped CV file is always available, so this button never
+                  falls back to a dead "coming soon" label. An admin-uploaded
+                  copy in settings wins when it is set. */}
+              <a
+                href={resumeUrl || CV_PATH}
+                download={CV_FILENAME}
+                className="inline-flex items-center gap-2 px-7 py-3.5 bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white rounded-xl font-medium transition-all"
+              >
+                <Download className="h-4 w-4" /> Download Resume
+              </a>
             </div>
           </motion.div>
         </ScaleIn>
