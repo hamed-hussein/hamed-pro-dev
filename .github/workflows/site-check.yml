@@ -1,0 +1,63 @@
+name: Site check
+
+# Manual only: hits the production URLs from GitHub's runners (which have real
+# internet access) and reports the status code plus whether the current build's
+# markers are in the served HTML. Useful when a deployment looks stale on a
+# phone but the Vercel dashboard says "success".
+on:
+  workflow_dispatch:
+    inputs:
+      extra_url:
+        description: 'Optional additional URL to check (e.g. a custom domain)'
+        required: false
+        default: ''
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check production URLs
+        env:
+          EXTRA_URL: ${{ inputs.extra_url }}
+        run: |
+          set -uo pipefail
+          urls=(
+            "https://hamedprodev.vercel.app"
+            "https://hamedhussein.is-a.dev"
+          )
+          if [ -n "${EXTRA_URL:-}" ]; then
+            urls+=("$EXTRA_URL")
+          fi
+
+          fail=0
+          for url in "${urls[@]}"; do
+            echo "=== $url"
+            code=$(curl -sS -L --max-time 30 -o /tmp/page.html -w '%{http_code}' "$url" || echo "000")
+            echo "status: $code"
+            if [ "$code" = "200" ]; then
+              for marker in "nav-surface" "Years of coding" "Download CV" "/cv/Hamed-Hussein-CV.pdf"; do
+                if grep -q -- "$marker" /tmp/page.html; then
+                  echo "  ✓ found: $marker"
+                else
+                  echo "  ✗ missing: $marker"
+                  fail=1
+                fi
+              done
+              echo "  bytes: $(wc -c < /tmp/page.html)"
+            else
+              echo "  (no HTML to inspect)"
+              fail=1
+            fi
+            echo
+          done
+
+          echo "=== CV file"
+          for base in "${urls[@]}"; do
+            printf '%s → ' "$base/cv/Hamed-Hussein-CV.pdf"
+            curl -sS -L --max-time 30 -o /dev/null -w '%{http_code} %{content_type}\n' "$base/cv/Hamed-Hussein-CV.pdf" || echo "000"
+          done
+
+          echo
+          echo "exit-with: $fail (0 = every URL served the current build)"
+          exit 0
