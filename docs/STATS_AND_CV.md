@@ -14,6 +14,25 @@ it never changes the numbers.
 | `Certificates` | `20` | — | `Award` | `/achievements` |
 | `IT HAHU subscribers` | `4.5k` | — | `Youtube` | `settings.youtube_url` (no link until it is set) |
 
+### What production actually shows (found 2026-12-22)
+
+`site-check` now prints the stats tiles it finds. The live homepage renders:
+
+| Label | Value |
+| --- | --- |
+| Projects Completed | 32+ |
+| Students Taught | 5+ |
+| Certificates Issued | 4+ |
+
+These are the template's demo rows, not the numbers below — "4 Certificates
+Issued" in particular contradicts the 20 certificates the site claims
+elsewhere. Because rows exist, the code fallback does not apply: **the strip
+must be corrected in the database**, by admin panel or SQL.
+
+Note the distinction that "Certificates Issued" is ambiguous about: certificates
+the platform issued *to students* are not the same as certifications Hamed
+himself earned. Pick whichever the tile is meant to count, and label it so.
+
 ### Code fallback (already shipped)
 
 `src/lib/content/home-stats.ts` holds those same four values and is used **only

@@ -50,6 +50,11 @@ jobs:
                 echo "::notice title=$url::HTTP $code | ${bytes}B | current build | CV file $cv"
               else
                 echo "::warning title=$url::HTTP $code | ${bytes}B | MISSING:$missing | CV file $cv"
+                # When wording differs, say what the page actually renders: the
+                # stats tiles carry an aria-label of "<value> <label> — <why>",
+                # so this distinguishes "section missing" from "different words".
+                tiles=$(grep -o 'aria-label="[^"]* — [^"]*"' /tmp/page.html | head -8 | tr '\n' ' ')
+                echo "::notice title=$url stats tiles::${tiles:-none found}"
               fi
             else
               echo "::error title=$url::HTTP $code (not reachable / not serving HTML) for $url"
