@@ -26,9 +26,10 @@ jobs:
       - name: Extract sameAs URLs from the source
         id: urls
         run: |
-          # Read the list straight from the code so this audit can never drift
-          # from what the site publishes.
-          urls=$(grep -oE "https://[^']+" src/lib/seo/identity.ts | grep -v "schema.org" | tr '\n' ' ')
+          # Read ONLY the SOCIAL_PROFILES array, so template literals elsewhere
+          # in the file cannot leak junk entries into the audit.
+          urls=$(sed -n '/export const SOCIAL_PROFILES/,/as const/p' src/lib/seo/identity.ts \
+            | grep -oE "'https://[^']+'" | tr -d "'" | tr '\n' ' ')
           echo "list=$urls" >> "$GITHUB_OUTPUT"
           echo "Found: $urls"
 
