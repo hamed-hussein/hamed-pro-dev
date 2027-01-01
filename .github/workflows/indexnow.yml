@@ -1,0 +1,48 @@
+name: IndexNow
+
+# Manual only. Submits the sitemap's URLs to IndexNow (Bing, Yandex, Seznam,
+# Naver) from a GitHub runner, so indexing can be triggered without a local
+# checkout. Google does not use IndexNow — use Search Console → URL inspection
+# → Request indexing for Google.
+on:
+  workflow_dispatch:
+    inputs:
+      paths:
+        description: 'Space-separated paths to submit (blank = every sitemap URL)'
+        required: false
+        default: ''
+      site_url:
+        description: 'Site to submit'
+        required: false
+        default: 'https://hamedhussein.is-a.dev'
+
+jobs:
+  submit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Submit to IndexNow
+        env:
+          SITE_URL: ${{ inputs.site_url }}
+          PATHS: ${{ inputs.paths }}
+        run: |
+          set -uo pipefail
+          if [ -n "${PATHS:-}" ]; then
+            # shellcheck disable=SC2086
+            out=$(node scripts/indexnow.mjs $PATHS 2>&1) || true
+          else
+            out=$(node scripts/indexnow.mjs 2>&1) || true
+          fi
+          echo "$out"
+          summary=$(printf '%s' "$out" | tr '\n' '|' | cut -c1-350)
+          if printf '%s' "$out" | grep -q "Submitted"; then
+            echo "::notice title=IndexNow ($SITE_URL)::$summary"
+          else
+            echo "::error title=IndexNow failed ($SITE_URL)::$summary"
+          fi
