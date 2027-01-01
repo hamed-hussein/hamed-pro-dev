@@ -51,6 +51,31 @@ jobs:
               echo "::error title=$url::HTTP $code (not reachable / not serving HTML) for $url"
             fi
 
+            # robots.txt must advertise this site's own sitemap — the exact bug
+            # that hid the whole site from crawlers for months.
+            robots=$(curl -sS -L --max-time 30 "$url/robots.txt" || echo "")
+            if printf '%s' "$robots" | grep -q "onrender.com"; then
+              echo "::error title=$url::robots.txt still points at onrender.com"
+            elif printf '%s' "$robots" | grep -q "Sitemap: $url/sitemap.xml"; then
+              echo "::notice title=$url::robots.txt correct"
+            else
+              echo "::warning title=$url::robots.txt does not advertise $url/sitemap.xml"
+            fi
+
+            # Sitemap: must be XML, list this host, and expose a sane URL count.
+            smcode=$(curl -sS -L --max-time 30 -o /tmp/sitemap.xml -w '%{http_code}' "$url/sitemap.xml" || echo "000")
+            if [ "$smcode" = "200" ]; then
+              count=$(grep -o "<loc>" /tmp/sitemap.xml | wc -l)
+              foreign=$(grep -o "<loc>[^<]*</loc>" /tmp/sitemap.xml | grep -vc "$url" || true)
+              if [ "$foreign" -gt 0 ]; then
+                echo "::warning title=$url::$count URLs in sitemap, $foreign on a different host"
+              else
+                echo "::notice title=$url::sitemap.xml $smcode, $count URLs, all on $url"
+              fi
+            else
+              echo "::error title=$url::sitemap.xml returned $smcode"
+            fi
+
             # Search Console ownership: the HTML file must be served verbatim at
             # the site root, and the meta tag must carry the same token.
             vfile="googled1a70974f2206a27.html"
