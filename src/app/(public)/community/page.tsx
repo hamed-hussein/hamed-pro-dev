@@ -1,12 +1,20 @@
+import type { Metadata } from 'next'
+import { absoluteUrl } from '@/lib/utils/seo'
 import Link from 'next/link'
 import { MessageCircle, Users, Calendar, Send } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
-import { MetadataInjector } from '@/components/shared/MetadataInjector'
 import { Breadcrumbs } from '@/components/shared/Breadcrumbs'
 import { getSettingsCached } from '@/lib/data/public'
 
 // Server-rendered: social links come from the cached settings layer.
+export const metadata: Metadata = {
+  title: 'Community',
+  description: 'Join the Hamed Hussein developer community — meetups, forums, and collaboration.',
+  alternates: { canonical: absoluteUrl('/community') },
+  openGraph: { title: 'Community', description: 'Join the Hamed Hussein developer community — meetups, forums, and collaboration.', url: absoluteUrl('/community'), type: 'website' },
+}
+
 export default async function CommunityPage() {
   const settings = await getSettingsCached()
   const socials: Record<string, string> = settings.social_links || {}
@@ -21,7 +29,6 @@ export default async function CommunityPage() {
   return (
     <main id="main-content" className="section-padding pt-24">
       <div className="container-wide">
-        <MetadataInjector title="Community" description="Join the Hamed Hussein developer community — meetups, forums, and collaboration." url="/community" />
         <Breadcrumbs items={[{ label: 'Community' }]} />
         <div className="text-center max-w-2xl mx-auto mb-12">
           <h1 className="text-4xl font-bold mb-4">Join the <span className="gradient-text">Community</span></h1>

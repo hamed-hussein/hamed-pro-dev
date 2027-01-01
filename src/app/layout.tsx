@@ -9,6 +9,11 @@ import { getDocuments } from '@/lib/supabase/db'
 import { Analytics } from '@vercel/analytics/next'
 import './globals.css'
 
+// Kept dynamic on purpose. Switching to ISR (`revalidate = 60`) prerendered the
+// homepage at build time with EMPTY data — every DB-driven section (stats,
+// projects, skills, testimonials) rendered blank because unstable_cache returns
+// nothing during static generation here. A faster TTFB is not worth shipping a
+// possibly-blank homepage. Revisit only with a verified prerender fix.
 export const dynamic = 'force-dynamic'
 
 const inter = localFont({
@@ -29,6 +34,7 @@ const defaultMetadata: Metadata = {
   authors: [{ name: 'Hamed Hussein' }],
   creator: 'Hamed Hussein',
   metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || 'https://hamedhussein.is-a.dev'),
+  alternates: { canonical: '/' },
   openGraph: {
     type: 'website',
     locale: 'en_US',

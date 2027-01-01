@@ -1,7 +1,6 @@
 'use client'
 import { useState, useEffect } from 'react'
 import { Download, Loader2 } from 'lucide-react'
-import { MetadataInjector } from '@/components/shared/MetadataInjector'
 import { Breadcrumbs } from '@/components/shared/Breadcrumbs'
 import { CV_PATH, CV_FILENAME } from '@/lib/cv'
 
@@ -20,7 +19,6 @@ export default function CVPage() {
   return (
     <main id="main-content" className="section-padding">
       <div className="container-wide max-w-3xl">
-        <MetadataInjector title="Resume / CV" description="Hamed Hussein — Fullstack & AI/ML Engineer. Resume with experience, education, skills, and achievements." url="/cv" />
         <Breadcrumbs items={[{ label: 'Resume / CV' }]} />
         <h1 className="text-4xl font-bold mb-2">Hamed Hussein</h1>
         <p className="text-brand-primary text-lg mb-1">Fullstack & AI/ML Engineer</p>

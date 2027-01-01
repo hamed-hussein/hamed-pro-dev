@@ -8,7 +8,6 @@ import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { cn } from '@/lib/utils/cn'
-import { MetadataInjector } from '@/components/shared/MetadataInjector'
 import { Breadcrumbs } from '@/components/shared/Breadcrumbs'
 
 // Fallbacks used when /api/settings hasn't been configured yet.
@@ -95,7 +94,6 @@ export default function ContactPage() {
   return (
     <main id="main-content" className="section-padding pt-24">
       <div className="container-wide">
-        <MetadataInjector title="Contact" description="Get in touch with Hamed Hussein for web development, AI/ML, consulting, or collaboration opportunities." url="/contact" />
         <Breadcrumbs items={[{ label: 'Contact' }]} />
         <div className="text-center max-w-2xl mx-auto mb-12">
           <Badge className="mb-4 bg-brand-primary/10 text-brand-primary border-brand-primary/20">📬 Get in Touch</Badge>

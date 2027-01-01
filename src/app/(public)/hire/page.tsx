@@ -1,8 +1,9 @@
+import type { Metadata } from 'next'
+import { absoluteUrl } from '@/lib/utils/seo'
 import { Globe, Smartphone, Brain, Code2, Gamepad2, Briefcase, CheckCircle2, MessageCircle, Star, Download } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
-import { MetadataInjector } from '@/components/shared/MetadataInjector'
 import { Breadcrumbs } from '@/components/shared/Breadcrumbs'
 import { getSettingsCached } from '@/lib/data/public'
 
@@ -42,6 +43,13 @@ const whyMe = [
 
 // Server-rendered: services/resume/WhatsApp number come from cached settings;
 // negotiation links are plain wa.me anchors (no client JS needed).
+export const metadata: Metadata = {
+  title: 'Hire Me',
+  description: 'Hire Hamed Hussein for web development, mobile apps, AI/ML, game development, and technical consultation. All prices negotiable.',
+  alternates: { canonical: absoluteUrl('/hire') },
+  openGraph: { title: 'Hire Me', description: 'Hire Hamed Hussein for web development, mobile apps, AI/ML, game development, and technical consultation. All prices negotiable.', url: absoluteUrl('/hire'), type: 'website' },
+}
+
 export default async function HirePage() {
   const settings = await getSettingsCached()
   const whatsappNumber = settings.integrations?.whatsappNumber || '+250793553492'
@@ -59,7 +67,6 @@ export default async function HirePage() {
   return (
     <main id="main-content" className="section-padding pt-24">
       <div className="container-wide">
-        <MetadataInjector title="Hire Me" description="Hire Hamed Hussein for web development, mobile apps, AI/ML, game development, and technical consultation. All prices negotiable." url="/hire" />
         <Breadcrumbs items={[{ label: 'Hire Me' }]} />
 
         <div className="text-center max-w-3xl mx-auto mb-12">
