@@ -7,6 +7,10 @@ name: Site check
 on:
   workflow_dispatch:
     inputs:
+      dump_sitemap:
+        description: 'Print every sitemap URL (default: off)'
+        required: false
+        default: 'false'
       extra_url:
         description: 'Optional additional URL to check (e.g. a custom domain)'
         required: false
@@ -65,6 +69,10 @@ jobs:
             # Sitemap: must be XML, list this host, and expose a sane URL count.
             smcode=$(curl -sS -L --max-time 30 -o /tmp/sitemap.xml -w '%{http_code}' "$url/sitemap.xml" || echo "000")
             if [ "$smcode" = "200" ]; then
+              if [ "${{ inputs.dump_sitemap }}" = "true" ]; then
+                locs=$(grep -o "<loc>[^<]*</loc>" /tmp/sitemap.xml | sed 's/<[^>]*>//g' | tr '\n' ' ')
+                echo "::notice title=$url sitemap URLs::$locs"
+              fi
               count=$(grep -o "<loc>" /tmp/sitemap.xml | wc -l)
               foreign=$(grep -o "<loc>[^<]*</loc>" /tmp/sitemap.xml | grep -vc "$url" || true)
               if [ "$foreign" -gt 0 ]; then
