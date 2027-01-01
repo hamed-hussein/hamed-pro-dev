@@ -1,32 +1,16 @@
 import { updateSession } from '@/lib/supabase/middleware'
 import type { NextRequest } from 'next/server'
 
-/**
- * Canonical host: `www.hamedhussein.is-a.dev` and the apex both serve this site
- * (both records exist in is-a.dev), so the same content answers on two hosts.
- * Redirect www → apex permanently, before any auth work, so Search Console sees
- * one domain and links/backlinks consolidate instead of splitting.
+/*
+ * NOTE: a www → apex redirect used to live here. It caused an infinite redirect
+ * loop against the host's own canonicalisation (the request arrived with the
+ * www host on apex URLs, so we redirected to the address that had just sent us
+ * there), which took the custom domain down with 308s. Domain-level redirects
+ * belong in the hosting provider's domain settings, not in application
+ * middleware. Do not re-add this without a way to verify the host the platform
+ * actually presents.
  */
-function canonicalHostRedirect(req: NextRequest) {
-  const canonical = (process.env.NEXT_PUBLIC_APP_URL || 'https://hamedhussein.is-a.dev')
-    .replace(/^https?:\/\//, '')
-    .replace(/\/.*$/, '')
-  if (!canonical) return null
-
-  const host = req.headers.get('host') || ''
-  if (host === `www.${canonical.replace(/^www\./, '')}`) {
-    const url = req.nextUrl.clone()
-    url.host = canonical.replace(/^www\./, '')
-    url.protocol = 'https'
-    url.port = '' // never carry a dev port into the canonical host
-    return Response.redirect(url, 308)
-  }
-  return null
-}
-
 export async function middleware(req: NextRequest) {
-  const redirect = canonicalHostRedirect(req)
-  if (redirect) return redirect
   return await updateSession(req)
 }
 
