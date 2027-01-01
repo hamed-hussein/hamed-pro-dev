@@ -66,17 +66,49 @@ export function ItemListJsonLd({ items, type, name }: {
   return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }} />
 }
 
-export function PersonJsonLd({ name, jobTitle, url, image, sameAs }: {
-  name: string; jobTitle: string; url: string; image?: string; sameAs?: string[]
+export function PersonJsonLd({
+  name,
+  alternateName,
+  jobTitle,
+  url,
+  image,
+  sameAs,
+  address,
+  email,
+  knowsAbout,
+}: {
+  name: string
+  alternateName?: string | string[]
+  jobTitle: string
+  url: string
+  image?: string
+  sameAs?: string[]
+  address?: { locality?: string; region?: string; country?: string; street?: string }
+  email?: string
+  knowsAbout?: string[]
 }) {
   const schema = {
     '@context': 'https://schema.org',
     '@type': 'Person',
     name,
+    ...(alternateName ? { alternateName } : {}),
     jobTitle,
     url,
-    image,
-    sameAs,
+    ...(image ? { image } : {}),
+    ...(email ? { email } : {}),
+    ...(address
+      ? {
+          address: {
+            '@type': 'PostalAddress',
+            ...(address.street ? { streetAddress: address.street } : {}),
+            ...(address.locality ? { addressLocality: address.locality } : {}),
+            ...(address.region ? { addressRegion: address.region } : {}),
+            ...(address.country ? { addressCountry: address.country } : {}),
+          },
+        }
+      : {}),
+    ...(knowsAbout && knowsAbout.length > 0 ? { knowsAbout } : {}),
+    ...(sameAs && sameAs.length > 0 ? { sameAs } : {}),
   }
   return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }} />
 }
