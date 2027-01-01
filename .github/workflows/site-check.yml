@@ -50,5 +50,19 @@ jobs:
             else
               echo "::error title=$url::HTTP $code (not reachable / not serving HTML) for $url"
             fi
+
+            # Search Console ownership: the HTML file must be served verbatim at
+            # the site root, and the meta tag must carry the same token.
+            vfile="googled1a70974f2206a27.html"
+            vbody=$(curl -sS -L --max-time 30 "$url/$vfile" || echo "")
+            vcode=$(curl -sS -L --max-time 30 -o /dev/null -w '%{http_code}' "$url/$vfile" || echo "000")
+            vtoken="Ck4qldG5tD5R2SxUMCeprccrDNwaKU3C8Z1rkDf1Wcw"
+            if [ "$vcode" = "200" ] && printf '%s' "$vbody" | grep -q "googled1a70974f2206a27.html"; then
+              grep -q "content=\"$vtoken\"" /tmp/page.html \
+                && echo "::notice title=$url::Search Console: file 200 + meta tag present" \
+                || echo "::warning title=$url::Search Console: file 200 but meta tag missing"
+            else
+              echo "::error title=$url::Search Console file $vcode — /$vfile is not being served correctly"
+            fi
           done
           exit 0

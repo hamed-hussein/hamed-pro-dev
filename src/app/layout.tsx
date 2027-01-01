@@ -58,7 +58,7 @@ const defaultMetadata: Metadata = {
     // fallback rather than a secret: the env var still wins if you rotate it.
     google:
       process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION ||
-      'aFMAiWBs7VOzUCHW-SK5xiuZgD7hc6IZLXLtMCKsWhk',
+      'Ck4qldG5tD5R2SxUMCeprccrDNwaKU3C8Z1rkDf1Wcw',
     other: {
       ...(process.env.NEXT_PUBLIC_BING_SITE_VERIFICATION
         ? { 'msvalidate.01': process.env.NEXT_PUBLIC_BING_SITE_VERIFICATION }
