@@ -5,7 +5,7 @@ import { SkillsSection } from '@/components/home/SkillsSection'
 import { Testimonials } from '@/components/home/Testimonials'
 import { CTASection } from '@/components/home/CTASection'
 import { NewsletterSignup } from '@/components/home/NewsletterSignup'
-import { PersonJsonLd } from '@/components/shared/JsonLd'
+import { PersonJsonLd, ProfessionalServiceJsonLd } from '@/components/shared/JsonLd'
 import { absoluteUrl } from '@/lib/utils/seo'
 import {
   getSettingsCached,
@@ -49,6 +49,14 @@ export default async function HomePage() {
         jobTitle="Full Stack Developer & AI/ML Engineer"
         url={absoluteUrl('/')}
         image={absoluteUrl('/og/default.png')}
+        sameAs={sameAs.length > 0 ? sameAs : undefined}
+      />
+      {/* Matches the Google Business Profile listing: same name, address and
+          phone as /contact and the footer. */}
+      <ProfessionalServiceJsonLd
+        url={absoluteUrl('/')}
+        email={(settings as any)?.contact_email || 'hamussein01@gmail.com'}
+        phone={(settings as any)?.contact_phone || '+250 793 553 492'}
         sameAs={sameAs.length > 0 ? sameAs : undefined}
       />
       <HeroSection settings={settings} />

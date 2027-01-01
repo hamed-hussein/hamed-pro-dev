@@ -59,6 +59,34 @@ codes and the verification tags.
    "Crawled – currently not indexed" needs more internal links or thinner
    content removed.
 
+### ⚠️ `is-a.dev` specifics (your case)
+
+`hamedhussein.is-a.dev` has no DNS panel — records live in the
+**`is-a-dev/register`** GitHub repo, one JSON file per subdomain, applied by
+pull request:
+
+```jsonc
+// domains/hamedhussein.json
+{
+  "owner": { "username": "HamedProDev" },
+  "records": {
+    "CNAME": "4efa6f6a739196cd.vercel-dns-017.com",
+    // Only needed for a *Domain* property — see below
+    "TXT": "google-site-verification=aFMAiWBs7VOzUCHW-SK5xiuZgD7hc6IZLXLtMCKsWhk"
+  }
+}
+```
+
+- The CNAME target you were given is a real Vercel target: it resolves to
+  `216.198.79.1`, exactly the address your domain already serves from.
+- **A meta tag cannot verify a Domain property** — that one needs the TXT
+  record above, which means a PR to `is-a-dev/register` and however long the
+  maintainers take. **URL-prefix + the meta tag we ship is instant**, so do that
+  first and add the Domain property later if you want subdomain coverage.
+- The verification meta tag is already in the code
+  (`NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION`, with your token as the built-in
+  fallback), so Search Console should verify as soon as the deploy lands.
+
 ---
 
 ## 3. Bing Webmaster Tools (10 minutes, high value)

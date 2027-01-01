@@ -108,3 +108,57 @@ export function BreadcrumbJsonLd({ items }: { items: { name: string; url: string
   }
   return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }} />
 }
+
+/**
+ * Local business schema for the Google Business Profile / Maps listing.
+ *
+ * Google cross-checks name, address and phone against the website before it
+ * will verify a profile, so these values must match exactly what /contact and
+ * the footer show. Everything is overridable from admin settings; the fallbacks
+ * are the same ones /contact already uses.
+ */
+export function ProfessionalServiceJsonLd({
+  url,
+  email,
+  phone,
+  locality = 'Kigali',
+  region = 'Kigali',
+  country = 'RW',
+  street = 'Remera',
+  sameAs,
+}: {
+  url: string
+  email?: string
+  phone?: string
+  locality?: string
+  region?: string
+  country?: string
+  street?: string
+  sameAs?: string[]
+}) {
+  const schema = {
+    '@context': 'https://schema.org',
+    '@type': 'ProfessionalService',
+    name: 'Hamed Hussein — Full Stack Developer & AI/ML Engineer',
+    url,
+    image: `${url.replace(/\/$/, '')}/og/default.png`,
+    description:
+      'Full-stack development, AI and machine learning, and cybersecurity — from web and mobile apps to security testing. Based in Kigali, Rwanda; working remotely worldwide.',
+    ...(email ? { email } : {}),
+    ...(phone ? { telephone: phone } : {}),
+    address: {
+      '@type': 'PostalAddress',
+      streetAddress: street,
+      addressLocality: locality,
+      addressRegion: region,
+      addressCountry: country,
+    },
+    areaServed: [
+      { '@type': 'City', name: 'Kigali' },
+      { '@type': 'Country', name: 'Rwanda' },
+    ],
+    knowsAbout: ['Full-stack development', 'AI and machine learning', 'Cybersecurity'],
+    ...(sameAs && sameAs.length > 0 ? { sameAs } : {}),
+  }
+  return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }} />
+}

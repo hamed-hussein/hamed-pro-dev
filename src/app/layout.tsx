@@ -54,7 +54,11 @@ const defaultMetadata: Metadata = {
   // environment (Vercel → Settings → Environment Variables) and redeploy; an
   // unset variable simply means no tag, never an empty one.
   verification: {
-    google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION || undefined,
+    // The token is public by design (it ships in the page HTML), so it is a
+    // fallback rather than a secret: the env var still wins if you rotate it.
+    google:
+      process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION ||
+      'aFMAiWBs7VOzUCHW-SK5xiuZgD7hc6IZLXLtMCKsWhk',
     other: {
       ...(process.env.NEXT_PUBLIC_BING_SITE_VERIFICATION
         ? { 'msvalidate.01': process.env.NEXT_PUBLIC_BING_SITE_VERIFICATION }
