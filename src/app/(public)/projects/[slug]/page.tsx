@@ -1,3 +1,4 @@
+import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
 import Image from 'next/image'
@@ -5,9 +6,38 @@ import ReactMarkdown from 'react-markdown'
 import { ExternalLink, Github, Tag, Building2, Calendar, User, Layers, ArrowLeft } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
-import { MetadataInjector } from '@/components/shared/MetadataInjector'
 import { Breadcrumbs } from '@/components/shared/Breadcrumbs'
 import { getDocuments } from '@/lib/supabase/db'
+import { absoluteUrl } from '@/lib/utils/seo'
+
+export async function generateMetadata({ params }: { params: { slug: string } }): Promise<Metadata> {
+  const rows = await getDocuments('projects', {
+    filters: [
+      { field: 'slug', operator: 'eq', value: params.slug },
+      { field: 'is_published', operator: 'eq', value: true },
+    ],
+    limit: 1,
+  }).catch(() => [] as any[])
+  const project = rows[0]
+  if (!project) return { title: 'Project not found', robots: { index: false, follow: false } }
+
+  const title = String(project.title || 'Project')
+  const description = String(project.description || '').slice(0, 160)
+  const url = `/projects/${params.slug}`
+  return {
+    title,
+    description,
+    alternates: { canonical: absoluteUrl(url) },
+    openGraph: {
+      title,
+      description,
+      url: absoluteUrl(url),
+      type: 'article',
+      images: project.image_url ? [{ url: project.image_url }] : undefined,
+    },
+    twitter: { card: 'summary_large_image', title, description },
+  }
+}
 
 // Server-rendered: one published row by slug (drafts 404), no client fetch.
 export default async function ProjectDetailPage({ params }: { params: { slug: string } }) {
@@ -36,7 +66,6 @@ export default async function ProjectDetailPage({ params }: { params: { slug: st
   return (
     <main id="main-content" className="section-padding pt-24">
       <div className="container-wide max-w-4xl">
-        <MetadataInjector title={project.title} description={project.description} image={project.image_url} url={`/projects/${params.slug}`} />
         <Breadcrumbs items={[{ label: 'Projects', href: '/projects' }, { label: project.title }]} />
 
         {project.image_url && (

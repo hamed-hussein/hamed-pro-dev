@@ -1,10 +1,10 @@
+import type { Metadata } from 'next'
 import Link from 'next/link'
 import Image from 'next/image'
 import { MapPin, Calendar, Briefcase, Award, Users, Code2, ArrowRight, Star, Download, Github, Linkedin, Twitter, Youtube, Instagram, Send } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent } from '@/components/ui/card'
-import { MetadataInjector } from '@/components/shared/MetadataInjector'
 import { Breadcrumbs } from '@/components/shared/Breadcrumbs'
 import { PersonJsonLd, ProfilePageJsonLd } from '@/components/shared/JsonLd'
 import { Logo } from '@/components/shared/Logo'
@@ -19,6 +19,13 @@ const iconMap: Record<string, any> = {
 
 // Server-rendered: settings come from the cached data layer; only the
 // tab switcher is a client island.
+export const metadata: Metadata = {
+  title: 'About Me',
+  description: 'About Hamed Hussein — full stack developer & AI/ML engineer based in Kigali, Rwanda.',
+  alternates: { canonical: absoluteUrl('/about') },
+  openGraph: { title: 'About Me', description: 'About Hamed Hussein — full stack developer & AI/ML engineer based in Kigali, Rwanda.', url: absoluteUrl('/about'), type: 'website' },
+}
+
 export default async function AboutPage() {
   const settings = await getSettingsCached()
 
@@ -36,7 +43,6 @@ export default async function AboutPage() {
   return (
     <main id="main-content" className="section-padding pt-24">
       <div className="container-wide">
-        <MetadataInjector title="About Me" description={`About ${settings.hero_name || 'Hamed Hussein'} — ${settings.hero_title || 'Fullstack & AI/ML Engineer based in Kigali, Rwanda'}`} url="/about" />
         <Breadcrumbs items={[{ label: 'About' }]} />
         <PersonJsonLd name={settings.hero_name || 'Hamed Hussein'} jobTitle={settings.hero_title || 'Fullstack & AI/ML Engineer'} url={absoluteUrl('/about')} image={settings.profile_photo} sameAs={socialUrls.length > 0 ? socialUrls : undefined} />
         <ProfilePageJsonLd name={settings.hero_name || 'Hamed Hussein'} jobTitle={settings.hero_title || 'Fullstack & AI/ML Engineer'} url={absoluteUrl('/about')} image={settings.about_image || settings.profile_photo} sameAs={socialUrls.length > 0 ? socialUrls : undefined} />

@@ -1,3 +1,5 @@
+import type { Metadata } from 'next'
+import { absoluteUrl } from '@/lib/utils/seo'
 import { Suspense } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
@@ -6,7 +8,6 @@ import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent } from '@/components/ui/card'
 import { cn } from '@/lib/utils/cn'
-import { MetadataInjector } from '@/components/shared/MetadataInjector'
 import { Breadcrumbs } from '@/components/shared/Breadcrumbs'
 import { ProjectsSearch } from '@/components/projects/ProjectsSearch'
 import { getPublicProjects } from '@/lib/data/public'
@@ -46,6 +47,13 @@ interface Project {
 
 // Server-rendered: category/search come from the URL and filtering happens
 // in Postgres (FTS index) via the cached data layer.
+export const metadata: Metadata = {
+  title: 'Projects',
+  description: 'Explore my portfolio of web applications, mobile apps, and AI/ML projects built by Hamed Hussein.',
+  alternates: { canonical: absoluteUrl('/projects') },
+  openGraph: { title: 'Projects', description: 'Explore my portfolio of web applications, mobile apps, and AI/ML projects built by Hamed Hussein.', url: absoluteUrl('/projects'), type: 'website' },
+}
+
 export default async function ProjectsPage({
   searchParams,
 }: {
@@ -66,7 +74,6 @@ export default async function ProjectsPage({
   return (
     <main id="main-content" className="section-padding">
       <div className="container-wide">
-        <MetadataInjector title="Projects" description="Explore my portfolio of web applications, mobile apps, and AI/ML projects built by Hamed Hussein." url="/projects" />
         <Breadcrumbs items={[{ label: 'Projects' }]} />
         <div className="flex flex-col md:flex-row md:items-end justify-between mb-8 gap-4">
           <div>

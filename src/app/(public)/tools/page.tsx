@@ -1,6 +1,5 @@
 'use client'
 import { useState } from 'react'
-import { MetadataInjector } from '@/components/shared/MetadataInjector'
 import { Breadcrumbs } from '@/components/shared/Breadcrumbs'
 
 const tools = [
@@ -110,7 +109,6 @@ export default function ToolsPage() {
   return (
     <main id="main-content" className="section-padding">
       <div className="container-wide">
-        <MetadataInjector title="Developer Tools" description="Free browser-based developer tools — regex tester, JSON formatter, Base64 encoder, JWT decoder, color picker, cron builder, markdown previewer." url="/tools" />
         <Breadcrumbs items={[{ label: 'Tools' }]} />
         <h1 className="text-4xl font-bold mb-4">Developer Tools</h1>
         <p className="text-text-secondary mb-8">Free browser-based tools for developers.</p>

@@ -5,7 +5,6 @@ import { useSearchParams } from 'next/navigation'
 import { Search as SearchIcon, Loader2, FolderGit2, GraduationCap, BookOpen, ArrowRight } from 'lucide-react'
 import { Input } from '@/components/ui/input'
 import { Card, CardContent } from '@/components/ui/card'
-import { MetadataInjector } from '@/components/shared/MetadataInjector'
 
 interface Results {
   projects: { slug: string; title: string; description: string }[]
@@ -44,8 +43,6 @@ export default function SearchPage() {
   return (
     <main id="main-content" className="section-padding pt-24">
       <div className="container-wide max-w-3xl">
-        <MetadataInjector title="Search" description="Search projects, courses, and lessons by Hamed Hussein." />
-
         <h1 className="text-3xl font-bold mb-2">Search</h1>
         <p className="text-text-muted mb-6">Find projects, courses, and lessons.</p>
 
