@@ -1,0 +1,80 @@
+name: Link audit
+
+# Manual only. Checks that every profile URL published as schema.org `sameAs`,
+# plus the site's own key URLs, actually resolve. Run this before adding a link
+# to src/lib/seo/identity.ts — a sameAs pointing at a 404 weakens the identity
+# graph instead of strengthening it.
+#
+# Results are emitted as annotations because the raw job log lives on a host
+# that some sandboxes cannot reach.
+
+on:
+  workflow_dispatch:
+    inputs:
+      site_url:
+        description: 'Site to audit'
+        required: false
+        default: 'https://hamedhussein.is-a.dev'
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Extract sameAs URLs from the source
+        id: urls
+        run: |
+          # Read the list straight from the code so this audit can never drift
+          # from what the site publishes.
+          urls=$(grep -oE "https://[^']+" src/lib/seo/identity.ts | grep -v "schema.org" | tr '\n' ' ')
+          echo "list=$urls" >> "$GITHUB_OUTPUT"
+          echo "Found: $urls"
+
+      - name: Check every published URL
+        env:
+          SITE_URL: ${{ inputs.site_url }}
+          LIST: ${{ steps.urls.outputs.list }}
+        run: |
+          set -uo pipefail
+          report=""
+          for url in $LIST; do
+            # Some sites (LinkedIn, Instagram) answer bots with 999/302 — record
+            # the code rather than pretending it is a clean 200.
+            code=$(curl -sS -L -o /dev/null --max-time 25 \
+              -A "Mozilla/5.0 (compatible; HamedSiteLinkAudit/1.0; +$SITE_URL)" \
+              -w '%{http_code}' "$url" || echo "000")
+            case "$code" in
+              200|301|302|999) tag="ok" ;;
+              *) tag="BROKEN" ;;
+            esac
+            report="$report $url=$code($tag)"
+          done
+          echo "$report"
+          broken=$(printf '%s' "$report" | grep -c 'BROKEN' || true)
+          if [ "$broken" -gt 0 ]; then
+            echo "::error title=Broken sameAs links ($broken)::$report"
+          else
+            echo "::notice title=All sameAs links respond::$report"
+          fi
+
+      - name: Check the site's own canonical surfaces
+        env:
+          SITE_URL: ${{ inputs.site_url }}
+        run: |
+          set -uo pipefail
+          report=""
+          for path in / /sitemap.xml /robots.txt /cv/Hamed-Hussein-CV.pdf /og/default.png; do
+            code=$(curl -sS -L -o /dev/null --max-time 25 -w '%{http_code}' "$SITE_URL$path" || echo "000")
+            report="$report ${path}=${code}"
+          done
+          # www must permanently redirect to the apex, otherwise two hosts serve
+          # identical content.
+          wwwcode=$(curl -sS -o /dev/null --max-time 25 -w '%{http_code}' "https://www.${SITE_URL#https://}/" || echo "000")
+          echo "$report www=$wwwcode"
+          if [ "$wwwcode" = "308" ] || [ "$wwwcode" = "301" ]; then
+            echo "::notice title=Site surfaces::www redirects with $wwwcode |$report"
+          else
+            echo "::warning title=Site surfaces::www returned $wwwcode (expected 301/308) |$report"
+          fi
