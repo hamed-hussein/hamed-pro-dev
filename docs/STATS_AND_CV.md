@@ -14,6 +14,14 @@ it never changes the numbers.
 | `Certificates` | `20` | — | `Award` | `/achievements` |
 | `IT HAHU subscribers` | `4.5k` | — | `Youtube` | `settings.youtube_url` (no link until it is set) |
 
+### Code fallback (already shipped)
+
+`src/lib/content/home-stats.ts` holds those same four values and is used **only
+when the table returns no published rows**, so the strip is never simply absent
+from the homepage. The moment rows exist in `site_stats`, the database wins and
+the fallback is ignored — including if the numbers there are different. Editing
+the four numbers therefore means editing the rows, not the code.
+
 ### Option A — admin panel (no SQL)
 
 `/admin-control/stats` → delete the old rows, then **New Stat** four times with
