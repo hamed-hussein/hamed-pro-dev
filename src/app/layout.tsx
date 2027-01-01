@@ -50,15 +50,10 @@ const defaultMetadata: Metadata = {
     follow: true,
     googleBot: { index: true, follow: true, 'max-image-preview': 'large', 'max-snippet': -1, 'max-video-preview': -1 },
   },
-  // Ownership verification for the search engines. Set the values in the
-  // environment (Vercel → Settings → Environment Variables) and redeploy; an
-  // unset variable simply means no tag, never an empty one.
+  // Google verification is rendered as a list of tags (see GSC_TOKENS below),
+  // because Search Console issues one token per property and an old property
+  // keeps demanding its own token. Bing and Yandex are single-token.
   verification: {
-    // The token is public by design (it ships in the page HTML), so it is a
-    // fallback rather than a secret: the env var still wins if you rotate it.
-    google:
-      process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION ||
-      'Ck4qldG5tD5R2SxUMCeprccrDNwaKU3C8Z1rkDf1Wcw',
     other: {
       ...(process.env.NEXT_PUBLIC_BING_SITE_VERIFICATION
         ? { 'msvalidate.01': process.env.NEXT_PUBLIC_BING_SITE_VERIFICATION }
@@ -107,6 +102,25 @@ export async function generateMetadata(): Promise<Metadata> {
   }
 }
 
+/**
+ * Every Google Search Console property that points at this site needs its own
+ * `google-site-verification` meta tag. Tokens are public by design — they ship
+ * in the page HTML — so keeping them here is safe, and serving several at once
+ * means verifying a second property never breaks the first.
+ *
+ * Add new ones via NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION (primary) or by
+ * appending to this list.
+ */
+const GSC_TOKENS: string[] = Array.from(
+  new Set(
+    [
+      process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION,
+      'Ck4qldG5tD5R2SxUMCeprccrDNwaKU3C8Z1rkDf1Wcw',
+      'aFMAiWBs7VOzUCHW-SK5xiuZgD7hc6IZLXLtMCKsWhk',
+    ].filter((t): t is string => typeof t === 'string' && t.length > 10)
+  )
+)
+
 export const viewport: Viewport = {
   themeColor: '#7c3aed',
   width: 'device-width',
@@ -116,6 +130,11 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" suppressHydrationWarning>
+      <head>
+        {GSC_TOKENS.map(token => (
+          <meta key={token} name="google-site-verification" content={token} />
+        ))}
+      </head>
       <body className={inter.variable}>
         <Providers>
           <WebSiteJsonLd />
