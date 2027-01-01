@@ -45,7 +45,25 @@ const defaultMetadata: Metadata = {
     creator: '@hamedProDev',
     images: ['/og/default.png'],
   },
-  robots: { index: true, follow: true },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: { index: true, follow: true, 'max-image-preview': 'large', 'max-snippet': -1, 'max-video-preview': -1 },
+  },
+  // Ownership verification for the search engines. Set the values in the
+  // environment (Vercel → Settings → Environment Variables) and redeploy; an
+  // unset variable simply means no tag, never an empty one.
+  verification: {
+    google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION || undefined,
+    other: {
+      ...(process.env.NEXT_PUBLIC_BING_SITE_VERIFICATION
+        ? { 'msvalidate.01': process.env.NEXT_PUBLIC_BING_SITE_VERIFICATION }
+        : {}),
+      ...(process.env.NEXT_PUBLIC_YANDEX_VERIFICATION
+        ? { 'yandex-verification': process.env.NEXT_PUBLIC_YANDEX_VERIFICATION }
+        : {}),
+    },
+  },
   icons: { icon: '/logo.svg', shortcut: '/logo.svg', apple: '/logo.svg' },
 }
 

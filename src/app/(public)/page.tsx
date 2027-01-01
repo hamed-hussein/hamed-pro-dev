@@ -5,6 +5,8 @@ import { SkillsSection } from '@/components/home/SkillsSection'
 import { Testimonials } from '@/components/home/Testimonials'
 import { CTASection } from '@/components/home/CTASection'
 import { NewsletterSignup } from '@/components/home/NewsletterSignup'
+import { PersonJsonLd } from '@/components/shared/JsonLd'
+import { absoluteUrl } from '@/lib/utils/seo'
 import {
   getSettingsCached,
   getPublishedSkills,
@@ -24,8 +26,31 @@ export default async function HomePage() {
     getFeaturedProjects(),
   ])
 
+  // Person schema on the homepage: the identity signal search engines use to
+  // build a profile/knowledge panel, with sameAs pointing at the profiles that
+  // prove the same person owns them.
+  const socialLinks: Record<string, string> = (settings as any)?.social_links || {}
+  const sameAs = Array.from(
+    new Set(
+      [
+        ...Object.values(socialLinks),
+        (settings as any)?.github_url,
+        (settings as any)?.youtube_url,
+        (settings as any)?.twitter_url,
+        (settings as any)?.linkedin_url,
+      ].filter((u): u is string => typeof u === 'string' && /^https?:\/\//.test(u))
+    )
+  )
+
   return (
     <>
+      <PersonJsonLd
+        name="Hamed Hussein"
+        jobTitle="Full Stack Developer & AI/ML Engineer"
+        url={absoluteUrl('/')}
+        image={absoluteUrl('/og/default.png')}
+        sameAs={sameAs.length > 0 ? sameAs : undefined}
+      />
       <HeroSection settings={settings} />
       <StatsBar stats={stats} settings={settings} />
       <FeaturedProjects projects={projects} />

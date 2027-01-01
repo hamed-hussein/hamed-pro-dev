@@ -18,7 +18,8 @@
     "check:schema": "node scripts/check-schema-drift.mjs",
     "check:sql": "node scripts/build-sql-bundle.mjs --check",
     "build:sql": "node scripts/build-sql-bundle.mjs",
-    "db:demo": "tsx scripts/seed-supabase.ts --demo"
+    "db:demo": "tsx scripts/seed-supabase.ts --demo",
+    "indexnow": "node scripts/indexnow.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^3.9.0",
