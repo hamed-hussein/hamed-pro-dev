@@ -55,33 +55,40 @@ jobs:
               echo "::error title=$url::HTTP $code (not reachable / not serving HTML) for $url"
             fi
 
-            # robots.txt must advertise this site's own sitemap — the exact bug
-            # that hid the whole site from crawlers for months.
-            robots=$(curl -sS -L --max-time 30 "$url/robots.txt" || echo "")
-            if printf '%s' "$robots" | grep -q "onrender.com"; then
-              echo "::error title=$url::robots.txt still points at onrender.com"
-            elif printf '%s' "$robots" | grep -q "Sitemap: $url/sitemap.xml"; then
-              echo "::notice title=$url::robots.txt correct"
-            else
-              echo "::warning title=$url::robots.txt does not advertise $url/sitemap.xml"
-            fi
-
-            # Sitemap: must be XML, list this host, and expose a sane URL count.
+            # Sitemap first: it defines the canonical host this deployment
+            # vouches for. Preview/alias URLs legitimately differ from it (the
+            # whole point of a canonical), so the host checks below compare
+            # against the sitemap's own host rather than the URL being probed.
             smcode=$(curl -sS -L --max-time 30 -o /tmp/sitemap.xml -w '%{http_code}' "$url/sitemap.xml" || echo "000")
+            canon_base=""
             if [ "$smcode" = "200" ]; then
               if [ "${{ inputs.dump_sitemap }}" = "true" ]; then
                 locs=$(grep -o "<loc>[^<]*</loc>" /tmp/sitemap.xml | sed 's/<[^>]*>//g' | tr '\n' ' ')
                 echo "::notice title=$url sitemap URLs::$locs"
               fi
               count=$(grep -o "<loc>" /tmp/sitemap.xml | wc -l)
-              foreign=$(grep -o "<loc>[^<]*</loc>" /tmp/sitemap.xml | grep -vc "$url" || true)
-              if [ "$foreign" -gt 0 ]; then
-                echo "::warning title=$url::$count URLs in sitemap, $foreign on a different host"
+              hosts=$(grep -o "<loc>[^<]*</loc>" /tmp/sitemap.xml \
+                | sed 's/<[^>]*>//g' | sed -E 's#(https?://[^/]+).*#\1#' | sort -u)
+              canon_base=$(printf '%s\n' "$hosts" | head -1)
+              hostcount=$(printf '%s\n' "$hosts" | wc -l)
+              if [ "$hostcount" -gt 1 ]; then
+                echo "::error title=$url::sitemap.xml mixes hosts: $(printf '%s ' $hosts)"
               else
-                echo "::notice title=$url::sitemap.xml $smcode, $count URLs, all on $url"
+                echo "::notice title=$url::sitemap.xml $smcode, $count URLs, all on $canon_base"
               fi
             else
               echo "::error title=$url::sitemap.xml returned $smcode"
+            fi
+
+            # robots.txt must advertise the canonical sitemap — the exact bug
+            # that hid the whole site from crawlers for months.
+            robots=$(curl -sS -L --max-time 30 "$url/robots.txt" || echo "")
+            if printf '%s' "$robots" | grep -q "onrender.com"; then
+              echo "::error title=$url::robots.txt still points at onrender.com"
+            elif [ -n "$canon_base" ] && printf '%s' "$robots" | grep -q "Sitemap: $canon_base/sitemap.xml"; then
+              echo "::notice title=$url::robots.txt correct (advertises $canon_base/sitemap.xml)"
+            else
+              echo "::warning title=$url::robots.txt does not advertise $canon_base/sitemap.xml"
             fi
 
             # Search Console ownership: the HTML file must be served verbatim at

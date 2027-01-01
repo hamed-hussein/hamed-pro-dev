@@ -46,17 +46,26 @@ jobs:
             code=$(curl -sS -L -o /dev/null --max-time 25 \
               -A "Mozilla/5.0 (compatible; HamedSiteLinkAudit/1.0; +$SITE_URL)" \
               -w '%{http_code}' "$url" || echo "000")
+            # 403/429/999 are bot walls, not proof of a dead profile: the link
+            # may well work in a real browser. Only 404/410/000/5xx mean the
+            # target is genuinely gone, so only those fail the audit.
             case "$code" in
-              200|301|302|999) tag="ok" ;;
+              200|301|302) tag="ok" ;;
+              403|429|999) tag="walled" ;;
               *) tag="BROKEN" ;;
             esac
             report="$report $url=$code($tag)"
           done
           echo "$report"
           broken=$(printf '%s' "$report" | grep -c 'BROKEN' || true)
+          walled=$(printf '%s' "$report" | grep -c 'walled' || true)
           if [ "$broken" -gt 0 ]; then
             echo "::error title=Broken sameAs links ($broken)::$report"
-          else
+          fi
+          if [ "$walled" -gt 0 ]; then
+            echo "::warning title=$walled sameAs links are behind a bot wall (open in a browser to confirm)::$report"
+          fi
+          if [ "$broken" -eq 0 ] && [ "$walled" -eq 0 ]; then
             echo "::notice title=All sameAs links respond::$report"
           fi
 
@@ -77,5 +86,5 @@ jobs:
           if [ "$wwwcode" = "308" ] || [ "$wwwcode" = "301" ]; then
             echo "::notice title=Site surfaces::www redirects with $wwwcode |$report"
           else
-            echo "::warning title=Site surfaces::www returned $wwwcode (expected 301/308) |$report"
+            echo "::warning title=Site surfaces::www returned $wwwcode instead of a 301/308 to the apex — two hosts serve identical pages; fix this in the hosting provider's domain settings (never in middleware) |$report"
           fi
