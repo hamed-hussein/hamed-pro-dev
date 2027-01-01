@@ -8,6 +8,7 @@ import { NewsletterSignup } from '@/components/home/NewsletterSignup'
 import { PersonJsonLd, ProfessionalServiceJsonLd } from '@/components/shared/JsonLd'
 import { absoluteUrl } from '@/lib/utils/seo'
 import { ALTERNATE_NAMES, collectSameAs } from '@/lib/seo/identity'
+import { resolveHomeStats } from '@/lib/content/home-stats'
 import {
   getSettingsCached,
   getPublishedSkills,
@@ -67,7 +68,7 @@ export default async function HomePage() {
         sameAs={sameAs.length > 0 ? sameAs : undefined}
       />
       <HeroSection settings={settings} />
-      <StatsBar stats={stats} settings={settings} />
+      <StatsBar stats={resolveHomeStats(stats)} settings={settings} />
       <FeaturedProjects projects={projects} />
       <SkillsSection skills={skills} />
       <Testimonials testimonials={testimonials} />

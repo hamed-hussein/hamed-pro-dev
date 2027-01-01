@@ -4,6 +4,7 @@ import assert from 'node:assert'
 import { levelForXp, badgesFor, XP } from '../../src/lib/gamification'
 import { generateSlug } from '../../src/lib/utils/slug'
 import { absoluteUrl, generateSEOMetadata, SITE_URL } from '../../src/lib/utils/seo'
+import { resolveHomeStats } from '../../src/lib/content/home-stats'
 
 let passed = 0
 const check = (name: string, fn: () => void) => {
@@ -79,6 +80,23 @@ check('noindex sets robots noindex/nofollow', () => {
 })
 check('SITE_URL is never localhost', () => {
   assert.ok(!/localhost|127\.0\.0\.1/.test(SITE_URL))
+})
+
+console.log('\n========== HOME STATS ==========')
+check('empty published stats fall back to the four supplied numbers', () => {
+  const out = resolveHomeStats([] as any[])
+  assert.equal(out.length, 4)
+  assert.equal((out as any[])[0].label, 'Years of coding')
+  assert.equal((out as any[])[0].value, 5)
+  assert.equal((out as any[])[0].suffix, '+')
+})
+check('published stats always win over the fallback', () => {
+  const rows = [{ label: 'Projects shipped', value: 12, icon: 'Rocket' }]
+  assert.deepEqual(resolveHomeStats(rows), rows)
+})
+check('a single published row is enough to suppress the fallback', () => {
+  const rows = [{ label: 'Projects shipped', value: 12, icon: 'Rocket' }]
+  assert.equal(resolveHomeStats(rows).length, 1)
 })
 
 console.log(`\n========== RESULTS: ${passed} passed, 0 failed ==========`)
